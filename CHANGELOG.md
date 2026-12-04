@@ -1,6 +1,8 @@
 # Changelog — 3D Matrix Evolution
 
 ## Next version (not zipped yet)
+- **3P is lit from the start** (owner 2026-12-04): the `1P | 3P` switch, the host column header and the empty-matrix
+  text follow the popup's own choice, so 3P shows lit even before (or without) the service worker's answer.
 - **Yellow name texts shortened** (owner 2026-12-04): "another extension blocked some of these requests" — no example
   extension named (hover text and colour explanation).
 

@@ -75,7 +75,7 @@ const TEXT = Object.freeze({
     [SOURCE.WHITELIST]: () => "built-in whitelist",
     [SOURCE.CDN]: () => `“cdn” host (level ${LEVEL.HIGH})`,
     [SOURCE.LEVEL]: (m) => `level ${m.level} (${m.levelInfo[m.level - LEVEL_MIN].short})`,
-    [SOURCE.DEFAULT]: (m) => (m.matrix && m.matrix.view === MATRIX_VIEW.FIRST ? "first party: the levels do not block it" : "the level does not block it")
+    [SOURCE.DEFAULT]: () => (matrixView === MATRIX_VIEW.FIRST ? "first party: the levels do not block it" : "the level does not block it")
   }),
   TEMP: " · temporary",
   LEVEL_SAYS: (m, level) => `Level ${m.level} alone: ${level ? TEXT.ACTION[level] : "does not decide (allowed)"}`,
@@ -319,7 +319,7 @@ function cellTitle(m, col, host, c) {
 
 function headRow() {
   const tr = el("tr");
-  tr.append(el("th", "host-col", TEXT.HOST_HEADER[model.matrix.view]));
+  tr.append(el("th", "host-col", TEXT.HOST_HEADER[matrixView]));   // the popup's own view state
   for (const col of COLUMNS) {
     const th = el("th");
     const lbl = el("span", "lbl");
@@ -406,7 +406,9 @@ function renderMatrix(m) {
     b.title = TEXT.MODE_TITLE[b.dataset.mode](m.level);
   }
   for (const b of $("viewSwitch").children) {
-    b.setAttribute("aria-pressed", String(b.dataset.view === m.matrix.view));
+    // the popup owns this switch (matrixView): lit from its own state, so 3P is lit from the first paint on, even when
+    // the service worker answers without a view (owner 2026-12-04: 3P must be lit by default)
+    b.setAttribute("aria-pressed", String(b.dataset.view === matrixView));
     b.title = TEXT.VIEW_TITLE[b.dataset.view](m.site);
   }
   const lvl = m.matrix.clickLevel.site;
@@ -430,7 +432,7 @@ function renderMatrix(m) {
   }
   $("mxBody").replaceChildren(...rows);
   alignViewSwitch();
-  $("mxEmpty").textContent = TEXT.EMPTY[m.matrix.view];
+  $("mxEmpty").textContent = TEXT.EMPTY[matrixView];
   $("mxEmpty").hidden = rows.length > 0;
   // Info line (owner 2026-12-04): always shown with the matrix; its hover explains the cell colours
   $("mxLegendText").textContent = TEXT.LEGEND_INFO;
@@ -506,6 +508,7 @@ function wire() {
     b.type = "button";
     b.dataset.view = view;
     b.addEventListener("click", () => { if (busy || view === matrixView) return; matrixView = view; act(MSG.GET_POPUP); });
+    b.setAttribute("aria-pressed", String(view === matrixView));                // lit before the first model arrives
     return b;
   }));
   // Content mode: "CODE | ALL" (owner 2026-12-03; labels 2026-12-04) — what the level and your rules act on; Chrome's rules follow at once.
