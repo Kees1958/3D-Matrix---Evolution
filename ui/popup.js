@@ -58,8 +58,8 @@ const TEXT = Object.freeze({
     [CONTENT_MODE.CODE]: (lvl) => `Level ${lvl} and your rules act on third-party code only (Script, Frame); other columns are allowed`,
     [CONTENT_MODE.ALL]:  (lvl) => `Level ${lvl} and your rules act on every column`
   }),
-  CLICK_WHERE: (site, lvl) => `clicks: ${site} · level ${lvl}`,
-  CLICK_WHERE_OFF: "Level 1: off",
+  // Owner 2026-12-04: only the site the clicks make rules for, left of the 1P | 3P switch (no "clicks:", no level — the
+  // slider shows the level); the hover text says the rest
   CLICK_WHERE_TITLE: (site, lvl) => `A click makes a rule for ${site} at level ${lvl}. Rules for every site or every level: My rules.`,
   // Level 1 (owner 2026-12-04): completely off — no rules, no clicks
   LEVEL_OFF_CELL: "Level 1 is off: nothing is blocked. Your rules do not apply. Choose level 2 or higher to use the matrix.",
@@ -399,7 +399,7 @@ function renderMatrix(m) {
   const lvl = m.matrix.clickLevel.site;
   // level 1: nothing to act on · 1P: the content mode is about third parties only (first-party rules act on every column)
   $("modeSwitch").hidden = !m.matrix.rulesOn || m.matrix.view === MATRIX_VIEW.FIRST;
-  $("clickWhere").textContent = m.matrix.rulesOn ? TEXT.CLICK_WHERE(m.site, lvl) : TEXT.CLICK_WHERE_OFF;
+  $("clickWhere").textContent = m.site;
   $("clickWhere").title = m.matrix.rulesOn ? TEXT.CLICK_WHERE_TITLE(m.site, lvl) : TEXT.LEVEL_OFF_CELL;
   const temp = m.matrix.tempCount.site;
   $("saveBtn").textContent = TEXT.SAVE(temp);

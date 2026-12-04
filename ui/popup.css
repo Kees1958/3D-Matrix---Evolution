@@ -6,7 +6,13 @@
   --lock-size: 36px;                          /* lock button, right behind the site name — its old size (owner 2026-12-04) */
   --lock-icon: 20px;
   --site-lock-gap: 6px;
-  --mx-left-gap: 10px;                        /* space between the 3P-code | 3P-all switch and the click target text */
+  --mx-left-gap: 10px;                        /* space between the site name and the switches in the matrix bar */
+  /* Matrix bar controls (owner 2026-12-04): the switches have the same size as the buttons (Save, Revert, …) */
+  --bar-ctl-h: 26px;                          /* outer height, border included (box-sizing: border-box) */
+  --bar-ctl-font: 10px;
+  --bar-ctl-weight: 700;
+  --bar-ctl-pad: 10px;                        /* left and right padding of a button / switch segment */
+  --bar-ctl-radius: 5px;
   --popup-w: 800px;                           /* Chrome's maximum popup width */
   --table-max-h: 330px;
   --col-w: 62px; --host-w: 256px; --cell-h: 26px; --tick-h: 62px;
@@ -70,7 +76,7 @@ body { width: var(--popup-w); }
 .mx-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .seg-switch { display: flex; border: 1px solid var(--accent); border-radius: var(--radius); overflow: hidden; }   /* content-mode + theme switch */
 .mx-left { display: flex; align-items: center; gap: var(--mx-left-gap); min-width: 0; }
-.click-where { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.click-where { font-size: 11px; font-weight: 700; color: var(--muted);   /* owner 2026-12-04: the site, in bold */ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A column the content mode leaves out (3P-code: everything but Script and Frame): counts only, nothing to click */
 .mx-table .off { --ink: var(--dim); --mark: var(--dim); cursor: default; }
 .mx-table .off.lvl-block { --ink: var(--bright); --mark: var(--bright); }   /* a protection blocks there: normal ink on the tint */
@@ -81,7 +87,11 @@ body { width: var(--popup-w); }
 .theme-btn svg { width: var(--theme-icon); height: var(--theme-icon); stroke: currentColor; }
 .mx-actions { display: flex; gap: 6px; }
 .action-btn { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent);   /* owner 2026-12-03: filled */
-  border-radius: 5px; font-size: 10px; font-weight: 700; padding: 0 10px; height: 26px; cursor: pointer; }
+  border-radius: var(--bar-ctl-radius); font-size: var(--bar-ctl-font); font-weight: var(--bar-ctl-weight);
+  padding: 0 var(--bar-ctl-pad); height: var(--bar-ctl-h); cursor: pointer; }
+/* the 1P | 3P and 3P-code | 3P-all switches: same outer size, text and corners as the buttons next to them */
+.mx-bar .seg-switch { height: var(--bar-ctl-h); border-radius: var(--bar-ctl-radius); flex-shrink: 0; }
+.mx-bar .seg-btn { height: 100%; font-size: var(--bar-ctl-font); font-weight: var(--bar-ctl-weight); padding: 0 var(--bar-ctl-pad); }
 .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* Matrix grid */

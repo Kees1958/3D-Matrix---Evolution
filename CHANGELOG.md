@@ -26,6 +26,9 @@
   them; only your rules for this site do. A first-party rule always counts for this site and one level: never
   Everywhere, never every level (`*` is refused in My rules, with the reason), never a column header (no rule for "every
   host of this site"). It acts on every column, whatever the content mode, so the 3P-code / 3P-all switch is hidden in 1P.
+- **Matrix bar** (owner 2026-12-04): the site the clicks make rules for is shown in bold at the left, before the
+  `1P | 3P` switch — without "clicks:" and without the level (the slider shows it; the hover text says both). The
+  switches have the same height, text and corners as the buttons (Save, Revert, Reload page, My rules).
 
 ## 1.0.12 (prototype, zipped 2026-12-04)
 - **Web Bundles second** (owner 2026-12-04): "Block Web Bundles (bundled resources that hide code)" is the second
