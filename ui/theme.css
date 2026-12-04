@@ -1,0 +1,68 @@
+/* ── ui/theme.css — 3D Matrix Evolution: colour tokens + base, shared by every page (popup, My rules) ──
+   Theme mechanism (STYLE_GUIDE.md): every colour is ONE token below, declared once with its light and dark value
+   side by side (light-dark()). Which one applies follows `color-scheme`: "light dark" on :root = follow the
+   browser/OS (Auto); ui/theme.js puts .light or .dark on <html> to force one — each branch declares its own
+   color-scheme, so native controls (select, input, scrollbars) follow too. No colour is typed anywhere else.
+   Every text/background pair is computed by tools/check-contrast.mjs in both themes (not eyeballed). */
+:root { color-scheme: light dark; }
+:root.light { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+
+:root {
+  /* Base — dark values are 3P Matrix's verified palette, light values Safe Surfing Sentinel's (uBD template). */
+  --bg:       light-dark(#FFFFFF, #0F1117);
+  --surface:  light-dark(#F3F4F6, #181C26);
+  --border:   light-dark(#E2E4E9, #252A38);   /* decorative divider only — never text, never the only cue */
+  --muted:    light-dark(#4B5563, #C0C7D4);   /* body text */
+  --dim:      light-dark(#5B636E, #9CA5B9);   /* de-emphasised text; also meaningful control outlines (≥ 3:1) */
+  --bright:   light-dark(#0F1117, #FFFFFF);   /* strong text, focus ring, marks on tinted cells */
+  --title:    light-dark(#0F1117, #FFD84D);   /* section titles: yellow in dark, black in light (owner: no brown) */
+  --mint:     light-dark(#047857, #6EE7B7);   /* status line (text) */
+  --error:    light-dark(#B91C1C, #F87171);   /* error status line (text) */
+  --error-tint: color-mix(in srgb, var(--error) 14%, var(--bg));            /* background of a rules row that needs fixing */
+  /* Level accent, three roles per level (owner 2026-12-03: off green, smart yellow, high orange, strict red —
+     yellow and orange stay yellow and orange in light mode, never brown or rust):
+       --level-N       fill / border / track / slider dot — the level's own colour in both themes
+       --level-N-text  the level colour used AS TEXT (≥ 4.5:1 on --bg and --surface); yellow cannot be text on
+                       white, so levels 3 and 4 light use black text (owner 2026-12-03: High = orange, never rust/red);
+                       level 2 Mild = 3P Matrix's light blue (#93C5FD), dark blue as text in light mode (owner 2026-12-04)
+       --on-level-N    text on a --level-N fill (black on bright fills, white on dark ones)
+     Fills/borders/track are decorative: the level is always stated in text (number, name, bold tick label). */
+  --level-1:      light-dark(#166534, #4ADE80);  --level-1-text: light-dark(#166534, #4ADE80);  --on-level-1: light-dark(#FFFFFF, #0F1117);
+  --level-2:      light-dark(#93C5FD, #93C5FD);  --level-2-text: light-dark(#1D4ED8, #93C5FD);  --on-level-2: #0F1117;
+  --level-3:      light-dark(#FACC15, #FACC15);  --level-3-text: light-dark(#0F1117, #FACC15);  --on-level-3: #0F1117;
+  --level-4:      light-dark(#F97316, #FB923C);  --level-4-text: light-dark(#0F1117, #FB923C);  --on-level-4: #0F1117;
+  --level-5:      light-dark(#B91C1C, #F87171);  --level-5-text: light-dark(#B91C1C, #F87171);  --on-level-5: light-dark(#FFFFFF, #0F1117);
+  /* Matrix status — uBD's status colours: your verdict as the rule-rectangle fill; the level's verdict as a light tint. */
+  --status-allow: light-dark(#27AE60, #4DDB8A);
+  --status-block: light-dark(#E74C3C, #FF7070);
+  --tint-allow: color-mix(in srgb, var(--status-allow) 35%, var(--surface));   /* level allows */
+  --tint-block: color-mix(in srgb, var(--status-block) 35%, var(--surface));   /* level blocks */
+  --external-mark: #FACC15;                                                        /* yellow: blocked by another extension */
+  --tint-external: color-mix(in srgb, var(--external-mark) 45%, var(--surface)); /* domain cell: another extension blocked some of it */
+  --on-status: #0F1117;                        /* text + marks on a full status fill (uBD: black, both themes) */
+  --hover-allow: color-mix(in srgb, var(--status-allow) 40%, transparent);     /* half-cell hover (transient) */
+  --hover-block: color-mix(in srgb, var(--status-block) 40%, transparent);
+  --accent: var(--level-3); --accent-text: var(--level-3-text); --on-accent: var(--on-level-3);   /* set per level below; default = the yellow (pages without a level) */
+
+  --radius: 6px; --pad: 14px;
+  --font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+:root[data-level="1"] { --accent: var(--level-1); --accent-text: var(--level-1-text); --on-accent: var(--on-level-1); }
+:root[data-level="2"] { --accent: var(--level-2); --accent-text: var(--level-2-text); --on-accent: var(--on-level-2); }
+:root[data-level="3"] { --accent: var(--level-3); --accent-text: var(--level-3-text); --on-accent: var(--on-level-3); }
+:root[data-level="4"] { --accent: var(--level-4); --accent-text: var(--level-4-text); --on-accent: var(--on-level-4); }
+:root[data-level="5"] { --accent: var(--level-5); --accent-text: var(--level-5-text); --on-accent: var(--on-level-5); }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--muted); font-family: var(--font); font-size: 12px; }
+button, select, input { font-family: inherit; }
+::placeholder { color: var(--dim); opacity: 1; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: var(--mono); }
+.accent-text { color: var(--accent-text); }
+:focus-visible { outline: 2px solid var(--bright); outline-offset: 1px; }
+.status-line { min-height: 1em; font-size: 12px; color: var(--mint); margin: 0; }
+.status-line.status-error { color: var(--error); }

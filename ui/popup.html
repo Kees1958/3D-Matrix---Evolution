@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3D Matrix Evolution</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="hdr">
+  <div class="brand">
+    <img id="levelIcon" src="../icons/icon_2_32.png" alt="" width="22" height="22">
+    <span class="mono brand-name">3D<span class="accent-text"> Matrix Evolution</span></span>
+  </div>
+  <div class="site-text">
+    <div class="site-line">
+      <span id="siteHost" class="mono site-host">—</span>
+      <button id="lockBtn" class="lock-btn" type="button" aria-label="Lock level for this site"></button>
+    </div>
+    <span id="siteZone" class="site-zone"></span>
+  </div>
+  <div class="hdr-right">
+    <div id="themeSwitch" class="seg-switch theme-switch" role="group" aria-label="Colour theme: light or dark"></div>
+    <label class="hdr-select">Startup
+      <select id="startupSelect" aria-label="Startup level"></select>
+    </label>
+  </div>
+</header>
+
+<section class="slider-zone" aria-label="Protection level">
+  <div class="level-label">
+    <div id="levelNum" class="mono level-num accent-text"></div>
+    <div class="level-name-wrap">
+      <div id="levelName" class="level-name"></div>
+      <div id="levelNote" class="level-note"></div>
+    </div>
+  </div>
+  <div class="ticks" role="group" aria-label="Protection level">
+    <div class="track"></div>
+    <div id="trackFill" class="track-fill"></div>
+    <div id="tickRow" class="tick-row"></div>
+  </div>
+</section>
+
+<section id="safeZone" class="safer-regions" hidden>
+  <button id="safeToggle" class="safe-toggle mono" type="button" aria-expanded="false">
+    <span id="safeTitle">Safer regions</span><span id="safeArrow" aria-hidden="true">▼</span>
+  </button>
+  <div id="safeBody" class="safe-body" hidden>
+    <div class="add-row">
+      <label class="add-label"><span class="sr-only">Add a TLD</span>
+        <input id="tldInput" class="mono tld-input" type="text" placeholder="e.g. fr" maxlength="63" spellcheck="false">
+      </label>
+      <button id="tldAdd" class="add-btn" type="button">Add</button>
+      <button id="tldDefault" class="default-btn" type="button">Default</button>
+    </div>
+    <div id="tldTags" class="tags"></div>
+  </div>
+</section>
+
+<section id="matrix" class="matrix" hidden>
+  <div class="mx-bar">
+    <div class="mx-left">
+      <div id="modeSwitch" class="seg-switch" role="group" aria-label="What your rules act on"></div>
+      <span id="clickWhere" class="click-where mono"></span>
+    </div>
+    <div class="mx-actions">
+      <button id="saveBtn" class="action-btn" type="button"></button>
+      <button id="revertBtn" class="action-btn" type="button">↺ Revert</button>
+      <button id="reloadBtn" class="action-btn" type="button">Reload page</button>
+      <button id="rulesBtn" class="action-btn" type="button">My rules</button>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table class="mx-table">
+      <thead id="mxHead"></thead>
+      <tbody id="mxBody"></tbody>
+    </table>
+    <p id="mxEmpty" class="mx-empty" hidden>No third-party requests on this page yet — they appear here as the page loads.</p>
+  </div>
+  <p id="mxLegend" class="mx-legend" hidden><span class="swatch-external" aria-hidden="true"></span><span id="mxLegendText"></span></p>
+</section>
+
+<p id="popupStatus" class="status-line popup-status" role="status" hidden></p>
+
+<script src="popup.js" type="module"></script>
+</body>
+</html>

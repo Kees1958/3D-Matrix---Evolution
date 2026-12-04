@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "3D Matrix Evolution",
+  "short_name": "3D Matrix",
+  "version": "1.0.12",
+  "description": "Third-party firewall in three dimensions: per level, per site and per request type — a uMatrix-style matrix with rules for every level.",
+  "minimum_chrome_version": "155",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "tabs",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "ui/popup.html",
+    "default_title": "3D Matrix Evolution",
+    "default_icon": {
+      "16": "icons/icon_2_16.png",
+      "32": "icons/icon_2_32.png",
+      "48": "icons/icon_2_48.png",
+      "128": "icons/icon_2_128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon_2_16.png",
+    "32": "icons/icon_2_32.png",
+    "48": "icons/icon_2_48.png",
+    "128": "icons/icon_2_128.png"
+  },
+  "options_ui": {
+    "page": "ui/rules.html",
+    "open_in_tab": true
+  }
+}

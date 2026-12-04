@@ -1,0 +1,57 @@
+/* ── ui/rules.css — My rules spreadsheet layout (colours: ui/theme.css) ─────── */
+:root {
+  --page-max-w: 1100px;
+  --gap: 16px;
+  --sheet-max-h: 520px;                       /* the table scrolls inside this height; header stays visible */
+  --row-h: 32px;
+}
+body { font-size: 13px; }
+.hdr { display: flex; align-items: center; gap: 18px; max-width: var(--page-max-w); margin: 0 auto; padding: 14px var(--pad); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.brand-name { font-size: 14px; font-weight: 600; color: var(--bright); }
+.page-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--bright); }
+.count-chip { background: var(--accent); color: var(--on-accent); border-radius: 9px; padding: 1px 9px; font-size: 11px; font-weight: 700; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 24px; max-width: var(--page-max-w); margin: 14px auto 0; padding: 0 var(--pad); }
+.group { display: flex; gap: 8px; }
+.action-btn, .plain-btn { border-radius: 5px; font-size: 12px; font-weight: 700; padding: 0 14px; height: 32px; cursor: pointer; }
+.action-btn { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); }
+.plain-btn { background: transparent; color: var(--bright); border: 1px solid var(--dim); }
+.action-btn:disabled, .plain-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.page-status { max-width: var(--page-max-w); margin: 10px auto 0; padding: 0 var(--pad); }
+.pane-title { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--title); }
+.errors { max-width: var(--page-max-w); margin: 10px auto 0; padding: 0 var(--pad); }
+.error-list { margin: 6px 0 0; padding-left: 18px; color: var(--error); font-size: 12px; }
+
+/* The sheet */
+.sheet-wrap { max-width: var(--page-max-w); margin: 12px auto 0; padding: 0 var(--pad); max-height: var(--sheet-max-h); overflow: auto; }
+.sheet { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.sheet col.c-level { width: 58px; } .sheet col.c-type { width: 170px; }   /* = widest option "WebSocket / Transport" (158px) + cell padding */ .sheet col.c-action { width: 92px; }
+.sheet col.c-status { width: 70px; } .sheet col.c-del { width: 40px; }   /* owner: level, action, status narrow */
+.sheet th { position: sticky; z-index: 2; background: var(--surface); color: var(--bright); text-align: left; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; padding: 0 8px; height: var(--row-h); border-bottom: 1px solid var(--dim); }
+#headRow th { top: 0; }
+.filter-row th { top: var(--row-h); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.sort-btn { background: none; border: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.sort-btn .arrow { color: var(--dim); margin-left: 4px; }
+.sheet td { padding: 3px 6px; height: var(--row-h); border-bottom: 1px solid var(--border); }
+.sheet select[data-field="level"], .filter-row select.f-level { padding: 0 2px; }   /* narrow level column */
+.sheet input, .sheet select { width: 100%; height: 26px; box-sizing: border-box; background: var(--surface); color: var(--bright);
+  border: 1px solid var(--dim); border-radius: 4px; padding: 0 6px; font-family: var(--mono); font-size: 12px; }
+.sheet select.act-allow { background: var(--status-allow); color: var(--on-status); border-color: var(--on-status); }
+.sheet select.act-block { background: var(--status-block); color: var(--on-status); border-color: var(--on-status); }
+tr.has-error td { background: var(--error-tint); }
+tr.has-error input[aria-invalid="true"] { border: 2px solid var(--error); }
+.del-btn { background: none; border: 1px solid var(--dim); border-radius: 4px; color: var(--bright); width: 26px; height: 26px; cursor: pointer; }
+
+/* Status: saved · temp · deleted as plain words */
+.status { font-size: 11px; color: var(--bright); white-space: nowrap; }   /* plain text, no outline (owner 2026-12-03) */
+.status.edited { color: var(--dim); }
+tr.not-in-force input, tr.not-in-force select:not(.act-allow):not(.act-block) { color: var(--dim); }   /* no effect in 3P-code */
+tr.is-edited td:first-child { box-shadow: inset 4px 0 0 var(--accent); }   /* changed here, not applied: level-colour bar */
+.removed td { color: var(--muted); font-family: var(--mono); font-size: 12px; padding-left: 12px; }
+.empty-note { color: var(--dim); margin: 14px 0; }
+
+.help { max-width: var(--page-max-w); margin: 18px auto 24px; padding: 12px var(--pad); border-top: 1px solid var(--border); color: var(--muted); line-height: 1.6; }
+.help ul { margin: 6px 0; padding-left: 20px; }
+.help b, .help code { color: var(--bright); }

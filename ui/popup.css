@@ -1,0 +1,136 @@
+/* ── ui/popup.css — the toolbar popup's layout (colours: ui/theme.css) ───────── */
+:root {
+  --theme-gap: 28px;                          /* space between the theme switch and the startup level */
+  --theme-icon: 16px;                         /* sun / moon icons in the theme switch */
+  --theme-btn-pad: 9px;
+  --lock-size: 36px;                          /* lock button, right behind the site name — its old size (owner 2026-12-04) */
+  --lock-icon: 20px;
+  --site-lock-gap: 6px;
+  --mx-left-gap: 10px;                        /* space between the 3P-code | 3P-all switch and the click target text */
+  --popup-w: 800px;                           /* Chrome's maximum popup width */
+  --table-max-h: 330px;
+  --col-w: 62px; --host-w: 256px; --cell-h: 26px; --tick-h: 62px;
+}
+body { width: var(--popup-w); }
+
+/* Header: brand · site + its lock · theme + startup */
+.hdr { display: flex; align-items: center; gap: 12px; padding: 8px var(--pad); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.brand-name { font-size: 13px; font-weight: 600; color: var(--bright); }
+.site-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.site-line { display: flex; align-items: center; gap: var(--site-lock-gap); min-width: 0; }
+.site-host { font-size: 13px; font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.site-zone { font-size: 9px; font-weight: 700; letter-spacing: 0.04em; color: var(--title); }
+.site-zone.in { color: var(--mint); }
+.hdr-right { display: flex; align-items: center; gap: 10px; }
+.hdr-select { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--bright); }
+.hdr-select select { background: var(--surface); color: var(--bright); border: 1px solid var(--dim); border-radius: var(--radius); font-weight: 700; height: 28px; }
+#startupSelect { border: 2px solid var(--accent); font-family: var(--mono); width: 42px; }
+.lock-btn { flex-shrink: 0; width: var(--lock-size); height: var(--lock-size); border: 1px solid var(--dim); border-radius: var(--radius); cursor: pointer; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--bright); }
+.lock-btn.locked { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lock-btn svg { stroke: currentColor; width: var(--lock-icon); height: var(--lock-icon); }
+.lock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Level slider */
+.slider-zone { display: flex; align-items: center; gap: 18px; padding: 6px var(--pad); border-bottom: 1px solid var(--border); }
+.level-label { display: flex; align-items: center; gap: 10px; width: 260px; flex-shrink: 0; }
+.level-num { font-size: 30px; font-weight: 600; line-height: 1; }
+.level-name-wrap { display: flex; flex-direction: column; gap: 2px; }
+.level-name { font-size: 14px; font-weight: 600; color: var(--bright); }
+.level-note { font-size: 10px; color: var(--dim); line-height: 1.35; }
+.ticks { position: relative; flex: 1; height: var(--tick-h); }
+.track { position: absolute; left: 22px; right: 22px; top: 18px; height: 4px; border-radius: 2px; background: var(--border); }
+.track-fill { position: absolute; left: 22px; top: 18px; height: 4px; border-radius: 2px; background: var(--accent); }
+.tick-row { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-between; }
+.tick { width: 44px; height: var(--tick-h); background: none; border: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tick[aria-disabled="true"] { cursor: not-allowed; }   /* locked site: hover text still shows */
+.tick .dot { width: 16px; height: 16px; margin-top: 12px; border-radius: 50%; border: 2px solid var(--dim); background: var(--bg); }
+.tick .dot.past { background: var(--accent); border-color: var(--accent); }
+.tick .dot.current { border: 3px solid var(--accent); }
+.tick .num, .tick .short { font-family: var(--mono); font-size: 9px; color: var(--muted); text-transform: uppercase; }
+.tick .current { color: var(--accent-text); font-weight: 700; }
+
+/* Safer regions (level 2) */
+.safer-regions { padding: 0 var(--pad) 6px; border-bottom: 1px solid var(--border); }
+.safe-toggle { width: 100%; background: none; border: none; color: var(--title); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; height: 28px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.safe-body { display: flex; flex-direction: column; gap: 6px; }
+.add-row { display: flex; gap: 6px; }
+.add-label { flex: 1; display: flex; }
+.tld-input { flex: 1; background: var(--surface); border: 1px solid var(--dim); border-radius: var(--radius); padding: 0 8px; height: 28px; color: var(--bright); }
+.add-btn, .default-btn { border-radius: var(--radius); padding: 0 12px; height: 28px; font-weight: 600; cursor: pointer; }
+.add-btn { border: 1px solid var(--accent); color: var(--on-accent); background: var(--accent); }
+.default-btn { background: transparent; border: 1px solid var(--dim); color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; max-height: 70px; overflow: auto; }
+.tag { display: flex; align-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 2px 1px 6px; font-family: var(--mono); font-size: 10px; color: var(--bright); }
+.tag button { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+
+/* Matrix toolbar */
+.matrix { padding: 8px var(--pad) 6px; }
+.mx-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.seg-switch { display: flex; border: 1px solid var(--accent); border-radius: var(--radius); overflow: hidden; }   /* content-mode + theme switch */
+.mx-left { display: flex; align-items: center; gap: var(--mx-left-gap); min-width: 0; }
+.click-where { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A column the content mode leaves out (3P-code: everything but Script and Frame): counts only, nothing to click */
+.mx-table .off { --ink: var(--dim); --mark: var(--dim); cursor: default; }
+.mx-table .off.lvl-block { --ink: var(--bright); --mark: var(--bright); }   /* a protection blocks there: normal ink on the tint */
+.seg-btn { background: transparent; color: var(--muted); border: none; padding: 0 12px; height: 26px; font-size: 11px; font-weight: 600; cursor: pointer; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.theme-switch { margin-right: var(--theme-gap); }
+.theme-switch .seg-btn { height: 28px; padding: 0 var(--theme-btn-pad); display: flex; align-items: center; }
+.theme-btn svg { width: var(--theme-icon); height: var(--theme-icon); stroke: currentColor; }
+.mx-actions { display: flex; gap: 6px; }
+.action-btn { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent);   /* owner 2026-12-03: filled */
+  border-radius: 5px; font-size: 10px; font-weight: 700; padding: 0 10px; height: 26px; cursor: pointer; }
+.action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Matrix grid */
+.table-scroll { max-height: var(--table-max-h); overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.mx-table { border-collapse: separate; border-spacing: 1px; width: 100%; table-layout: fixed; background: var(--bg); }
+.mx-table th, .mx-table td { position: relative; height: var(--cell-h); padding: 0; background: var(--surface); text-align: center; --ink: var(--bright); --mark: var(--bright); }
+.mx-table thead th { position: sticky; top: 0; z-index: 4; height: 34px; font-size: 10px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+.mx-table thead th.host-col { text-align: left; padding-left: 8px; color: var(--title); letter-spacing: 0.06em; text-transform: uppercase; }
+.host-col { width: var(--host-w); }
+.mx-table col.data-col { width: var(--col-w); }
+.lbl { pointer-events: none; position: relative; z-index: 1; display: block; color: var(--ink); }
+td.host-cell { text-align: left; padding-left: 6px; font-family: var(--mono); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.host-cell.child { padding-left: 26px; font-size: 10px; }
+td.host-cell.ext-blocked { background: var(--tint-external); }   /* owner 2026-12-03: yellow = another extension blocked some of it */
+td.host-cell .lbl { display: inline; }
+.fold { position: relative; z-index: 3; background: none; border: none; color: var(--ink); cursor: pointer; width: 16px; padding: 0; font-size: 10px; }
+.fold-spacer { display: inline-block; width: 16px; }
+.count { font-family: var(--mono); font-size: 10px; }
+.cell-body { pointer-events: none; position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Cell look (owner 2026-12-03, 1.0.4: one colour per cell, like uMatrix):
+   dark fill   your rule decides (text and marks switch to --on-status: black on the status fills, uBD rule)
+   light tint  the level decides · plain grey: nobody decides (allowed)
+   dashed      the deciding rule is temporary */
+.lvl-allow { background: var(--tint-allow) !important; }
+.lvl-block { background: var(--tint-block) !important; }
+.fill-allow { background: var(--status-allow) !important; --ink: var(--on-status); --mark: var(--on-status); }
+.fill-block { background: var(--status-block) !important; --ink: var(--on-status); --mark: var(--on-status); }
+
+/* Two click halves on every clickable cell: top = allow, bottom = block */
+.half { position: absolute; left: 0; right: 0; height: 50%; border: none; padding: 0; margin: 0; background: transparent; cursor: pointer; z-index: 2; }
+.half.top { top: 0; } .half.bottom { bottom: 0; }
+.half.top:hover { background: var(--hover-allow); } .half.bottom:hover { background: var(--hover-block); }
+.half:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
+
+/* Temporary: a dashed outline in --mark (--bright, or --on-status on a dark fill). */
+.temp { outline: 1px dashed var(--mark); outline-offset: -3px; }
+.mx-empty { margin: 10px; color: var(--dim); }
+/* Legend line under the matrix — shown only while a yellow name is on screen */
+.mx-legend { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; font-size: 11px; color: var(--muted); }
+.mx-legend[hidden] { display: none; }
+.swatch-external { width: 14px; height: 10px; border-radius: 2px; background: var(--tint-external); box-shadow: inset 0 0 0 1px var(--dim); }
+.popup-status { padding: 0 var(--pad) 8px; }
+
+/* Windows contrast themes: the system colours replace ours. Contrast themes remove red/green, so your rules are
+   redrawn with system colours: allowed = hollow (outlined), blocked = solid (no diagonal — owner 2026-12-03). */
+@media (forced-colors: active) {
+  .fill-allow, .fill-block { forced-color-adjust: none; }
+  .fill-allow { background: Canvas !important; box-shadow: inset 0 0 0 2px CanvasText; --ink: CanvasText; --mark: CanvasText; }
+  .fill-block { background: CanvasText !important; --ink: Canvas; --mark: Canvas; }
+  .temp { outline-color: CanvasText; }
+  .half:focus-visible { outline-color: Highlight; }
+}

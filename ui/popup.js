@@ -1,0 +1,478 @@
+// ── ui/popup.js — toolbar popup: level slider, lock, safer regions and the matrix ─
+// Renders the model the service worker returns and sends user actions back; no business logic here — every
+// change round-trips through the service worker, which answers with a fresh model.
+// Opened as popup.html?tabId=N it shows that tab instead of the active one (detached view).
+// UI-only state: which domains are unfolded, the safer-regions fold.
+// Clicks always make a rule for THIS SITE at the page's level (owner 2026-12-03); rules for Everywhere or for all
+// levels are made on the My rules sheet. The switch "3P-code | 3P-all" sets what your rules act on (content mode).
+// All text goes in via textContent (host names are untrusted).
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { MSG } from "../data/message-types.js";
+import { LEVEL, LEVEL_MIN, LEVEL_MAX, ICON_DIR, ICON_UI_SIZE, COLUMNS, ANY_DEST, ANY_LEVEL, ANY_COLUMN,
+         MATRIX_ACTION, SOURCE, POPUP_REFRESH_MS, SAFER_OPEN_DEFAULT, THEME, THEME_LABEL, THEME_SWITCH, PREFERS_DARK_QUERY,
+         CONTENT_MODE, CONTENT_MODE_LABEL, PROTECTION_LEVELS, WHITELIST_LEVELS, RULES_PAGE, RULES_WINDOW } from "../data/constants.js";
+import { PROTECTIONS, PROTECTION_BY_KEY } from "../data/protections.js";
+import { showError, releaseStatus } from "./status-line.js";
+import { applyTheme, applyCachedTheme } from "./theme.js";
+
+applyCachedTheme();                       // first paint in the stored theme (the model confirms it below)
+
+// ── Popup texts (one place) ──────────────────────────────────────────────────
+const TEXT_WHAT = Object.freeze({ [CONTENT_MODE.CODE]: "scripts and frames", [CONTENT_MODE.ALL]: "content" });   // what a mode covers
+const TEXT = Object.freeze({
+  // Per level and content mode (the level blocks what the mode covers). Owner 2026-12-04: simple English that
+  // non-native speakers also understand — short sentences, common words.
+  LEVEL_NOTE: Object.freeze({
+    [LEVEL.OFF]:    () => "Off: nothing is blocked. Your rules do not apply at this level.",
+    [LEVEL.MILD]:   () => "Only the protections are on (point here for the list). The level does not block third parties.",
+    [LEVEL.SMART]:  (mode) => `Blocks 3P ${TEXT_WHAT[mode]}, except from safer regions and the built-in whitelist. The protections are on.`,
+    [LEVEL.HIGH]:   (mode) => `Blocks 3P ${TEXT_WHAT[mode]}, except from hosts with “cdn” in the name. The protections are on.`,
+    [LEVEL.STRICT]: (mode) => `Blocks all 3P ${TEXT_WHAT[mode]}. Only your matrix rules can allow them. The protections are on.`
+  }),
+  // Hover text of the level note at the levels with protections (data/protections.js, in its order)
+  PROTECTIONS_TITLE: (whitelistApplies) => ["Protections on every site (level " + LEVEL.MILD + " and higher):",
+    ...PROTECTIONS.map((p) => `• ${p.label}`),
+    whitelistApplies ? "The built-in whitelist is applied to prevent website breakage." : "The built-in whitelist is not applied."].join("\n"),   // owner's wording
+  // Slider hover (owner 2026-12-04): dot, number and name of a level share one text
+  TICK_TITLE: (n, info, note, protections, locked) => [`Level ${n} — ${info.name}`, note, ...(protections ? ["", protections] : []),
+    ...(locked ? ["", "This site is locked. To change its level, unlock it (padlock)."] : [])].join("\n"),
+  LOCKED: (lvl) => `Locked to level ${lvl} — click to unlock`,
+  UNLOCKED: (lvl) => `Lock level ${lvl} for this site`,
+  HOST_HEADER: "Third parties",
+  SAVE: (n) => `🔒 Save${n ? ` (${n})` : ""}`,
+  SAVE_TITLE: (site) => `Make the temporary changes for ${site} permanent`,
+  REVERT_TITLE: (site) => `Drop the temporary changes for ${site}`,
+  MODE_TITLE: Object.freeze({
+    [CONTENT_MODE.CODE]: (lvl) => `Level ${lvl} and your rules act on third-party code only (Script, Frame); other columns are allowed`,
+    [CONTENT_MODE.ALL]:  (lvl) => `Level ${lvl} and your rules act on every column`
+  }),
+  CLICK_WHERE: (site, lvl) => `clicks: ${site} · level ${lvl}`,
+  CLICK_WHERE_OFF: "Level 1: off",
+  CLICK_WHERE_TITLE: (site, lvl) => `A click makes a rule for ${site} at level ${lvl}. Rules for every site or every level: My rules.`,
+  // Level 1 (owner 2026-12-04): completely off — no rules, no clicks
+  LEVEL_OFF_CELL: "Level 1 is off: nothing is blocked. Your rules do not apply. Choose level 2 or higher to use the matrix.",
+  OFF_COLUMN: (title, lvl) => `${title}: allowed. With 3P-code, level ${lvl} and your rules do not act on this column. Choose 3P-all to include it.`,
+  RULE_LEVEL: (lvl) => (lvl === ANY_LEVEL ? " (all levels)" : ` (level ${lvl})`),
+  ACTION: Object.freeze({ [MATRIX_ACTION.ALLOW]: "allowed", [MATRIX_ACTION.BLOCK]: "blocked" }),
+  SOURCE: Object.freeze({
+    [SOURCE.SITE_RULE]: (m) => `your rule for ${m.site}`,
+    [SOURCE.GLOBAL_RULE]: () => "your rule for Everywhere",
+    [SOURCE.PROTECTION]: (m, c) => `protection: ${PROTECTION_BY_KEY[c.protection].label}`,
+    [SOURCE.SAFER]: () => `safer-region TLD (level ${LEVEL.SMART})`,
+    [SOURCE.WHITELIST]: () => "built-in whitelist",
+    [SOURCE.CDN]: () => `“cdn” host (level ${LEVEL.HIGH})`,
+    [SOURCE.LEVEL]: (m) => `level ${m.level} (${m.levelInfo[m.level - LEVEL_MIN].short})`,
+    [SOURCE.DEFAULT]: () => "the level does not block it"
+  }),
+  TEMP: " · temporary",
+  LEVEL_SAYS: (m, level) => `Level ${m.level} alone: ${level ? TEXT.ACTION[level] : "does not decide (allowed)"}`,
+  CLICK_HINT: (site, lvl) => `Top half: allow · bottom half: block (${site}, level ${lvl}). Click the same half again to clear.`,
+  ROW_TARGET: (host) => `every request type from ${host}`,
+  COLUMN_TARGET: (title) => `${title.toLowerCase()} from every third party`,
+  FOLD_OPEN: "Show subdomains", FOLD_CLOSE: "Hide subdomains",
+  BLOCKED_ELSEWHERE: "Yellow: another extension (for example uBD or another filter-list blocker) blocked some of these requests. 3D Matrix allows them. The cell colours show only what 3D Matrix decides.",
+  LEGEND_EXTERNAL: "Yellow name: another extension (for example uBD) blocked some of its requests that 3D Matrix allows. The cell colours show only what 3D Matrix decides.",
+  SAFER_TITLE: (n) => `Safer regions — ${n} TLDs`,
+  ZONE_IN: "IN SAFER REGIONS", ZONE_OUT: "OUTSIDE SAFER REGIONS",
+  // Theme icons: following the system / fixed and selected (click again = follow) / the other one
+  THEME_TITLE_FOLLOWING: (t) => `${THEME_LABEL[t]}: follows your system. Click to always use ${THEME_LABEL[t]}`,
+  THEME_TITLE_FIXED: (t) => `${THEME_LABEL[t]}: click again to follow your system`,
+  THEME_TITLE_OTHER: (t) => `Always ${THEME_LABEL[t]}`
+});
+const ARROW = Object.freeze({ DOWN: "▼", UP: "▲" });
+const SVG_NS = "http://www.w3.org/2000/svg";
+const LOCK_PATH = Object.freeze({ CLOSED: "M8 11V7a4 4 0 0 1 8 0v4", OPEN: "M8 11V7a4 4 0 0 1 7.5-2" });
+// Theme switch icons (24×24 outline, stroke = text colour): sun = Light, moon = Dark
+const THEME_ICON = Object.freeze({
+  [THEME.LIGHT]: Object.freeze({ circle: { cx: "12", cy: "12", r: "4" },
+    path: "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" }),
+  [THEME.DARK]: Object.freeze({ path: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" })
+});
+const TRACK_INSET_PX = 44;               // = popup.css .track left + right
+const LEVEL_NONE = "none";               // background class when the level has no say (grey)
+const TAB_ID_PARAM = "tabId";           // popup.html?tabId=N — show that tab (detached view)
+
+// ── Popup state (replaced wholesale per response; released on pagehide) ─────
+let tab = null;                // { id, url }
+let model = null;
+let safeOpen = SAFER_OPEN_DEFAULT;
+let busy = false;              // guard: one request at a time
+let refreshTimer = null;
+let darkQuery = null;          // matchMedia(PREFERS_DARK_QUERY) — Auto follows it; listener released on pagehide
+const unfolded = new Set();    // domains whose subdomains are shown (default: folded)
+
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function send(type, extra = {}) {
+  return chrome.runtime.sendMessage({ type, tabId: tab && tab.id, url: tab && tab.url, ...extra })
+    .then((res) => { if (!res || !res.ok) throw new Error((res && res.error) || "no response"); return res.data; });
+}
+
+async function act(type, extra = {}, { reloadTab = false } = {}) {
+  if (busy) return;
+  busy = true;
+  try {
+    model = await send(type, extra);
+    render();
+    if (reloadTab && tab && model.scorable) chrome.tabs.reload(tab.id).catch(() => { /* tab closed */ });
+  } catch (e) { showError($("popupStatus"), e); }
+  finally { busy = false; }                                     // release on every path
+}
+
+async function refresh() {
+  if (busy || !tab) return;
+  try {
+    const t = await chrome.tabs.get(tab.id);                      // the tab may have navigated meanwhile
+    tab = { id: t.id, url: t.url || "" };
+    model = await send(MSG.GET_POPUP);
+    render();
+  } catch { /* tab closed or worker busy: the next tick retries */ }
+}
+
+// ── Header, slider, safer regions ────────────────────────────────────────────
+function themeSvg(theme) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", "stroke-width": "2", "stroke-linecap": "round",
+    "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+  const icon = THEME_ICON[theme];
+  if (icon.circle) {
+    const c = document.createElementNS(SVG_NS, "circle");
+    for (const [k, v] of Object.entries(icon.circle)) c.setAttribute(k, v);
+    svg.append(c);
+  }
+  const p = document.createElementNS(SVG_NS, "path");
+  p.setAttribute("d", icon.path);
+  svg.append(p);
+  return svg;
+}
+
+// The theme the popup shows: a fixed one, or (Auto) the system's.
+function shownTheme(theme) {
+  if (theme !== THEME.AUTO) return theme;
+  return darkQuery && darkQuery.matches ? THEME.DARK : THEME.LIGHT;
+}
+
+function renderThemeSwitch(theme) {
+  const shown = shownTheme(theme);
+  for (const b of $("themeSwitch").children) {
+    const t = b.dataset.theme;
+    b.setAttribute("aria-pressed", String(t === shown));
+    b.title = t !== shown ? TEXT.THEME_TITLE_OTHER(t)
+      : theme === THEME.AUTO ? TEXT.THEME_TITLE_FOLLOWING(t) : TEXT.THEME_TITLE_FIXED(t);
+    b.setAttribute("aria-label", b.title);
+  }
+}
+
+// Click: the selected icon of a fixed theme → follow the system again; anything else → fix that theme.
+function nextTheme(current, clicked) {
+  return current === clicked ? THEME.AUTO : clicked;
+}
+
+function onSystemTheme() { if (model && model.theme === THEME.AUTO) renderThemeSwitch(model.theme); }
+
+function lockSvg(closed) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  for (const [k, v] of Object.entries({ width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", "stroke-width": "2",
+    "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+  const rect = document.createElementNS(SVG_NS, "rect");
+  for (const [k, v] of Object.entries({ x: "4", y: "11", width: "16", height: "10", rx: "2" })) rect.setAttribute(k, v);
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", closed ? LOCK_PATH.CLOSED : LOCK_PATH.OPEN);
+  svg.append(rect, path);
+  return svg;
+}
+
+function renderTop(m) {
+  const info = m.levelInfo[m.level - LEVEL_MIN];
+  const locked = m.lockedLevel !== null;
+  document.documentElement.dataset.level = String(m.level);   // selects --accent (ui/popup.css)
+  applyTheme(m.theme);
+  renderThemeSwitch(m.theme);
+  $("levelIcon").src = `../${ICON_DIR}/${info.icon}_${ICON_UI_SIZE}.png`;
+  $("startupSelect").value = String(m.startupLevel);
+  $("siteHost").textContent = m.host || "—";
+  $("siteHost").title = m.host || "";
+  const zone = $("siteZone");
+  zone.hidden = !m.saferRelevant || !m.scorable;
+  zone.className = "site-zone " + (m.inSafeZone ? "in" : "out");
+  zone.textContent = m.inSafeZone ? TEXT.ZONE_IN : TEXT.ZONE_OUT;
+
+  const lockBtn = $("lockBtn");
+  lockBtn.replaceChildren(lockSvg(locked));
+  lockBtn.classList.toggle("locked", locked);
+  lockBtn.disabled = !m.scorable;
+  const lockLabel = locked ? TEXT.LOCKED(m.level) : TEXT.UNLOCKED(m.level);
+  lockBtn.title = lockLabel; lockBtn.setAttribute("aria-label", lockLabel);
+
+  $("levelNum").textContent = String(m.level);
+  $("levelName").textContent = info.name;
+  $("levelNote").textContent = TEXT.LEVEL_NOTE[m.level](m.contentMode);
+  $("levelNote").title = PROTECTION_LEVELS.includes(m.level) ? TEXT.PROTECTIONS_TITLE(WHITELIST_LEVELS.includes(m.level)) : "";
+  $("trackFill").style.width = `calc((100% - ${TRACK_INSET_PX}px) * ${(m.level - LEVEL_MIN) / (LEVEL_MAX - LEVEL_MIN)})`;
+  const ticks = [];
+  for (let n = LEVEL_MIN; n <= LEVEL_MAX; n++) {
+    const b = el("button", "tick");
+    b.type = "button";
+    // not `disabled`: a disabled button shows no hover text; a locked site ignores the click instead
+    b.setAttribute("aria-disabled", String(locked));
+    const info = m.levelInfo[n - LEVEL_MIN];
+    b.title = TEXT.TICK_TITLE(n, info, TEXT.LEVEL_NOTE[n](m.contentModes[n]),
+      PROTECTION_LEVELS.includes(n) ? TEXT.PROTECTIONS_TITLE(WHITELIST_LEVELS.includes(n)) : "", locked);
+    b.setAttribute("aria-label", `Level ${n} — ${info.name}`);
+    const now = n === m.level ? " current" : "";
+    b.append(el("span", "dot" + (now || (n < m.level ? " past" : ""))), el("span", "num" + now, String(n)), el("span", "short" + now, m.levelInfo[n - LEVEL_MIN].short));
+    b.addEventListener("click", () => { if (!locked) act(MSG.SET_LEVEL, { level: n }, { reloadTab: true }); });
+    ticks.push(b);
+  }
+  $("tickRow").replaceChildren(...ticks);
+
+  $("safeZone").hidden = !m.saferRelevant;
+  $("safeTitle").textContent = TEXT.SAFER_TITLE(m.safeZone.tlds.length);
+  $("safeArrow").textContent = safeOpen ? ARROW.UP : ARROW.DOWN;
+  $("safeToggle").setAttribute("aria-expanded", String(safeOpen));
+  $("safeBody").hidden = !safeOpen;
+  $("tldTags").replaceChildren(...m.safeZone.tlds.map((t) => {
+    const tag = el("span", "tag", t);
+    const x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", `Remove ${t}`);
+    x.addEventListener("click", () => act(MSG.SET_SAFE_ZONE, { removeTld: t }));
+    tag.append(x);
+    return tag;
+  }));
+}
+
+// ── Matrix ───────────────────────────────────────────────────────────────────
+// Two click halves (top allow, bottom block) for one rule target; `what` names it in the hover text, `note` (optional)
+// is a second hover line — the halves cover the cell, so the cell's own hover text would never show.
+// Every click is a rule for this site (scope = the page's site) at the page's level.
+function halves(target, what, note = "") {
+  const scope = model.site;
+  return [MATRIX_ACTION.ALLOW, MATRIX_ACTION.BLOCK].map((action) => {
+    const b = el("button", `half ${action === MATRIX_ACTION.ALLOW ? "top" : "bottom"}`);
+    b.type = "button";
+    const label = `${action === MATRIX_ACTION.ALLOW ? "Allow" : "Block"} ${what} — ${scope}`;
+    b.title = note ? `${label}\n${note}` : label;
+    b.setAttribute("aria-label", note ? `${label}. ${note}` : label);
+    b.addEventListener("click", () => act(MSG.MATRIX_CLICK, { scope, ...target, action }));
+    return b;
+  });
+}
+
+// Cell look (owner 2026-12-03, 1.0.4: "one colour per cell", like uMatrix):
+//   type cell     what really happens — dark green / dark red: your rule decides (on the cell, its row, its column
+//                 or a parent domain; site or Everywhere alike) · light green / light red: the level decides ·
+//                 grey: nobody decides (level Off, or a column 3P-code leaves out) → allowed
+//   domain name / column header — dark green / dark red when you set a rule on that very target (the site rule wins)
+//   dashed        the deciding rule is temporary (Save / Revert)
+// Which rule or level decided, and at which level a rule counts: the hover text and My rules.
+const DECIDED_BY_RULE = Object.freeze(new Set([SOURCE.SITE_RULE, SOURCE.GLOBAL_RULE]));
+
+// Classes for a domain name / column header: your own rule on it (this site's rule wins over Everywhere).
+function targetLook(pair) {
+  const scope = pair.own.site ? "site" : pair.own.global ? "global" : null;
+  return scope ? [`fill-${pair.own[scope]}`, ...(pair.ownTemp[scope] ? ["temp"] : [])] : [];
+}
+
+// Classes for a type cell: the colour of what really happens.
+function cellLook(c) {
+  if (DECIDED_BY_RULE.has(c.source)) return [`fill-${c.action}`, ...(c.temp ? ["temp"] : [])];
+  return [`lvl-${c.level || LEVEL_NONE}`];
+}
+
+function cellTitle(m, col, host, c) {
+  const why = TEXT.SOURCE[c.source](m, c) + (c.ruleLevel !== null ? TEXT.RULE_LEVEL(c.ruleLevel) : "") + (c.temp ? TEXT.TEMP : "");
+  return `${col.title} from ${host}: ${TEXT.ACTION[c.action]} — ${why}\n${TEXT.LEVEL_SAYS(m, c.level)}\n${TEXT.CLICK_HINT(m.site, m.matrix.clickLevel.site)}`;
+}
+
+function headRow() {
+  const tr = el("tr");
+  tr.append(el("th", "host-col", TEXT.HOST_HEADER));
+  for (const col of COLUMNS) {
+    const th = el("th");
+    const lbl = el("span", "lbl");
+    lbl.append(el("span", "", col.label[0]));
+    if (col.label[1]) lbl.append(el("br"), el("span", "", col.label[1]));          // two header rows, same ink
+    if (!model.matrix.inForce[col.key]) {                                            // left out by 3P-code, or level 1
+      th.classList.add("off"); th.title = model.matrix.rulesOn ? TEXT.OFF_COLUMN(col.title, model.level) : TEXT.LEVEL_OFF_CELL;
+      th.append(lbl); tr.append(th);
+      continue;
+    }
+    th.classList.add(...targetLook(model.matrix.columnRules[col.key]));
+    th.append(lbl, ...halves({ dest: ANY_DEST, column: col.key }, TEXT.COLUMN_TARGET(col.title)));
+    tr.append(th);
+  }
+  return tr;
+}
+
+function hostRow(m, row, child) {
+  const tr = el("tr");
+  const hostTd = el("td", "host-cell" + (child ? " child" : "") + (row.blockedElsewhere ? " ext-blocked" : ""));
+  hostTd.title = row.blockedElsewhere ? `${row.host}\n${TEXT.BLOCKED_ELSEWHERE}` : row.host;
+  if (!child && row.children.length) {
+    const open = unfolded.has(row.host);
+    const fold = el("button", "fold", open ? ARROW.UP : ARROW.DOWN);
+    fold.type = "button";
+    fold.title = open ? TEXT.FOLD_CLOSE : TEXT.FOLD_OPEN;
+    fold.setAttribute("aria-label", fold.title);
+    fold.addEventListener("click", () => { if (open) unfolded.delete(row.host); else unfolded.add(row.host); render(); });
+    hostTd.append(fold);
+  } else if (!child) hostTd.append(el("span", "fold-spacer"));
+  hostTd.classList.add(...targetLook(row.rowRule));
+  hostTd.append(el("span", "lbl", row.host));
+  if (m.matrix.rulesOn) {                                                            // level 1: no clicks
+    hostTd.append(...halves({ dest: row.host, column: ANY_COLUMN }, TEXT.ROW_TARGET(row.host), row.blockedElsewhere ? TEXT.BLOCKED_ELSEWHERE : ""));
+  }
+  tr.append(hostTd);
+
+  for (const col of COLUMNS) {
+    const c = row.cells[col.key];
+    const td = el("td");
+    if (!m.matrix.inForce[col.key]) {                                                // left out by 3P-code
+      // a protection still blocks here (protections do not follow the content mode): the level's tint + why
+      const byProtection = c.source === SOURCE.PROTECTION;
+      td.className = byProtection ? `off ${cellLook(c).join(" ")}` : "off";
+      td.title = byProtection ? `${col.title} from ${row.host}: ${TEXT.ACTION[c.action]} — ${TEXT.SOURCE[c.source](m, c)}`
+                              : m.matrix.rulesOn ? TEXT.OFF_COLUMN(col.title, m.level) : TEXT.LEVEL_OFF_CELL;
+      td.append(el("span", "cell-body"));
+      if (c.count) td.firstChild.append(el("span", "lbl count", String(c.count)));
+      tr.append(td);
+      continue;
+    }
+    td.classList.add(...cellLook(c));
+    td.title = cellTitle(m, col, row.host, c);
+    const body = el("span", "cell-body");
+    if (c.count) body.append(el("span", "lbl count", String(c.count)));
+    td.append(body, ...halves({ dest: row.host, column: col.key }, `${col.title.toLowerCase()} from ${row.host}`));
+    tr.append(td);
+  }
+  return tr;
+}
+
+function renderMatrix(m) {
+  $("matrix").hidden = !m.matrix;
+  if (!m.matrix) return;
+  for (const b of $("modeSwitch").children) {
+    b.setAttribute("aria-pressed", String(b.dataset.mode === m.contentMode));
+    b.title = TEXT.MODE_TITLE[b.dataset.mode](m.level);
+  }
+  const lvl = m.matrix.clickLevel.site;
+  $("modeSwitch").hidden = !m.matrix.rulesOn;                                        // level 1: nothing to act on
+  $("clickWhere").textContent = m.matrix.rulesOn ? TEXT.CLICK_WHERE(m.site, lvl) : TEXT.CLICK_WHERE_OFF;
+  $("clickWhere").title = m.matrix.rulesOn ? TEXT.CLICK_WHERE_TITLE(m.site, lvl) : TEXT.LEVEL_OFF_CELL;
+  const temp = m.matrix.tempCount.site;
+  $("saveBtn").textContent = TEXT.SAVE(temp);
+  $("saveBtn").disabled = !temp; $("revertBtn").disabled = !temp;
+  $("saveBtn").title = TEXT.SAVE_TITLE(m.site); $("revertBtn").title = TEXT.REVERT_TITLE(m.site);
+
+  const colgroup = el("colgroup");
+  colgroup.append(el("col", "host-col"), ...COLUMNS.map(() => el("col", "data-col")));
+  $("mxHead").replaceChildren(headRow());
+  $("mxHead").parentElement.querySelector("colgroup")?.remove();
+  $("mxHead").parentElement.prepend(colgroup);
+  const rows = [];
+  for (const row of m.matrix.rows) {
+    rows.push(hostRow(m, row, false));
+    if (unfolded.has(row.host)) for (const ch of row.children) rows.push(hostRow(m, ch, true));
+  }
+  $("mxBody").replaceChildren(...rows);
+  $("mxEmpty").hidden = rows.length > 0;
+  // Legend line: only while a yellow (blocked-by-another-extension) name exists — a subdomain counts via its domain row
+  $("mxLegendText").textContent = TEXT.LEGEND_EXTERNAL;
+  $("mxLegend").hidden = !m.matrix.rows.some((r) => r.blockedElsewhere);
+}
+
+function render() {
+  if (!model) return;
+  renderTop(model);
+  renderMatrix(model);
+}
+
+// The tab the matrix shows: the active tab, or ?tabId=N when popup.html is opened on its own (detached view).
+async function targetTab() {
+  const param = new URLSearchParams(location.search).get(TAB_ID_PARAM);
+  const id = param === null ? NaN : Number(param);
+  if (Number.isInteger(id) && id >= 0) return chrome.tabs.get(id);
+  const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return t;
+}
+
+// My rules in its own popup window (RULES_WINDOW); already open → bring it to the front. Found by its address, so it
+// also works after the service worker or the popup restarted (no window id to keep).
+async function openRulesWindow() {
+  const url = chrome.runtime.getURL(RULES_PAGE);
+  const wins = await chrome.windows.getAll({ populate: true });
+  const open = wins.find((w) => (w.tabs || []).some((t) => (t.url || "").startsWith(url)));
+  if (open) { await chrome.windows.update(open.id, { focused: true }); return; }
+  await chrome.windows.create({ url, type: "popup", width: RULES_WINDOW.width, height: RULES_WINDOW.height });
+}
+
+// ── Wiring ───────────────────────────────────────────────────────────────────
+function wire() {
+  $("startupSelect").replaceChildren(...Array.from({ length: LEVEL_MAX - LEVEL_MIN + 1 }, (_, i) => {
+    const o = el("option", "", String(LEVEL_MIN + i)); o.value = String(LEVEL_MIN + i); return o;
+  }));
+  // Theme: sun · moon (owner 2026-12-04; THEME_SWITCH) — kept apart from the startup level.
+  darkQuery = window.matchMedia(PREFERS_DARK_QUERY);
+  darkQuery.addEventListener("change", onSystemTheme);
+  $("themeSwitch").replaceChildren(...THEME_SWITCH.map((t) => {
+    const b = el("button", "seg-btn theme-btn");
+    b.type = "button";
+    b.dataset.theme = t;
+    b.append(themeSvg(t));
+    b.addEventListener("click", () => {
+      const next = nextTheme(model ? model.theme : THEME.AUTO, t);
+      applyTheme(next);
+      act(MSG.SET_THEME, { theme: next });
+    });
+    return b;
+  }));
+  $("startupSelect").addEventListener("change", (e) => act(MSG.SET_STARTUP_LEVEL, { level: Number(e.target.value) }));
+  $("lockBtn").addEventListener("click", () => act(MSG.TOGGLE_LOCK, {}, { reloadTab: true }));
+  $("safeToggle").addEventListener("click", () => { safeOpen = !safeOpen; render(); });
+  const addTld = () => {
+    const v = $("tldInput").value.trim();
+    if (!v) return;
+    $("tldInput").value = "";
+    act(MSG.SET_SAFE_ZONE, { addTld: v });
+  };
+  $("tldAdd").addEventListener("click", addTld);
+  $("tldInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addTld(); });
+  $("tldDefault").addEventListener("click", () => act(MSG.SET_SAFE_ZONE, { restoreDefault: true }));
+  // Content mode: "3P-code | 3P-all" (owner 2026-12-03) — what your rules act on; Chrome's rules follow at once.
+  $("modeSwitch").replaceChildren(...[CONTENT_MODE.CODE, CONTENT_MODE.ALL].map((mode) => {
+    const b = el("button", "seg-btn", CONTENT_MODE_LABEL[mode]);
+    b.type = "button";
+    b.dataset.mode = mode;
+    b.addEventListener("click", () => act(MSG.SET_CONTENT_MODE, { mode }, { reloadTab: true }));
+    return b;
+  }));
+  $("saveBtn").addEventListener("click", () => act(MSG.MATRIX_SAVE, { scope: model && model.site }));
+  $("revertBtn").addEventListener("click", () => act(MSG.MATRIX_REVERT, { scope: model && model.site }));
+  $("rulesBtn").addEventListener("click", () => openRulesWindow().then(() => window.close()).catch((e) => showError($("popupStatus"), e, "My rules")));
+  $("reloadBtn").addEventListener("click", () => { if (tab) chrome.tabs.reload(tab.id).catch(() => { /* tab closed */ }); });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  wire();
+  try {
+    const t = await targetTab();
+    tab = t ? { id: t.id, url: t.url || "" } : null;
+    model = await send(MSG.GET_POPUP);
+    render();
+    refreshTimer = setInterval(refresh, POPUP_REFRESH_MS);
+  } catch (e) { showError($("popupStatus"), e, "Could not load"); }
+});
+
+window.addEventListener("pagehide", () => {                       // release timers with the popup
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = null;
+  if (darkQuery) darkQuery.removeEventListener("change", onSystemTheme);   // release the system-theme listener
+  darkQuery = null;
+  releaseStatus();
+});
