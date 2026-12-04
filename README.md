@@ -100,6 +100,8 @@ Locks and site rules use DNR `topDomains` (Chrome 141+), so frames inside a page
 per-tab band as in 3PM.
 
 ## Checks
+- `node tools/test-safer-region-rules.mjs` — the safer-region country rules against the owner's examples (the same
+  file in 3P Matrix and Safe Surfing Sentinel).
 - `node tools/test-matrix.mjs` — click semantics, and the popup colour equals the DNR decision for every level ×
   page × host × type, with and without temporary changes.
 - `python3 tools/make-icons.py` — redraws the toolbar icons (3 × 3 matrix in the level colour; needs Pillow).

@@ -6,8 +6,6 @@
 //           caps (guards) · safer regions · CDN · popup timings.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { AUTO_TLD_MODE } from "./tld-constants.js";
-
 // ── Identity ─────────────────────────────────────────────────────────────────
 export const EXT_NAME   = "3D Matrix Evolution";
 export const LOG_PREFIX = "[3DME]";                    // console prefix of every log line
@@ -211,7 +209,7 @@ export const HOST_MAX_LENGTH = 253;
 // ── Safer regions (level 3, Smart) ──────────────────────────────────────────────
 export const MANUAL_TLDS_CAP = 100;                  // hand-added safer-region TLDs
 export const SAFE_ZONE_TLDS_CAP = 300;               // guard for the DNR condition size
-export const SAFER_REGIONS_AUTO_MODE = AUTO_TLD_MODE.CONTINENT;
+// Which country codes are added automatically is fixed — the rules live in core/tld-engine.js (no user control).
 export const SAFER_REGIONS_SKIP_ABUSED_TLDS = true;  // auto-added TLDs on the abused-TLD list are left out
 
 // ── CDN allow (level 4, High) ──────────────────────────────────────────────────
