@@ -278,16 +278,29 @@ async function main() {
       // 1P | 3P switch left of 3P-code | 3P-all; 3P by default; 1P hides the mode switch and the header halves
       const viewBtn = (v) => view.locator(`#viewSwitch .seg-btn[data-view="${v}"]`);
       ok("1P/3P switch: 3P pressed when the popup opens", await viewBtn(MATRIX_VIEW.THIRD).getAttribute("aria-pressed") === "true");
+      const ALIGN_TOLERANCE_PX = 1;                                     // sub-pixel rounding
+      const switchOffset = () => view.evaluate(() => document.getElementById("viewSwitch").getBoundingClientRect().left -
+        document.querySelector("#mxHead th:nth-child(2)").getBoundingClientRect().left);
+      ok("1P/3P switch: starts where the Image column starts", Math.abs(await switchOffset()) <= ALIGN_TOLERANCE_PX, await switchOffset());
+      const barFits = () => view.evaluate(() => {
+        const bar = document.querySelector(".mx-bar").getBoundingClientRect();
+        const mode = document.getElementById("modeSwitch").getBoundingClientRect();
+        const acts = document.querySelector(".mx-actions").getBoundingClientRect();
+        const oneLine = [...document.querySelectorAll(".mx-actions .action-btn")].every((b) => b.scrollHeight <= b.clientHeight);
+        return { fits: acts.right <= bar.right && mode.right <= acts.left && oneLine, mode: mode.right, acts: acts.left, right: acts.right, bar: bar.right };
+      });
+      ok("matrix bar: switches and buttons on one line, nothing overlaps", (await barFits()).fits, await barFits());
       ok("1P/3P switch: left of the 3P-code/3P-all switch",
          await view.evaluate(() => document.getElementById("viewSwitch").nextElementSibling === document.getElementById("modeSwitch")));
       const shownHeader = async () => (await view.locator("#mxHead th.host-col").innerText()).trim();   // as displayed (capitals)
       ok("3P: host column header", await shownHeader() === HOST_HEADER_SHOWN[MATRIX_VIEW.THIRD], await shownHeader());
       await viewBtn(MATRIX_VIEW.FIRST).click(); await view.waitForTimeout(SETTLE_MS);
-      ok("1P: header, mode switch hidden, no header halves",
-         await shownHeader() === HOST_HEADER_SHOWN[MATRIX_VIEW.FIRST] && await view.locator("#modeSwitch").isHidden() &&
+      ok("1P: header, the CODE | ALL switch stays (generic), no header halves",
+         await shownHeader() === HOST_HEADER_SHOWN[MATRIX_VIEW.FIRST] && await view.locator("#modeSwitch").isVisible() &&
          await view.locator("#mxHead .half").count() === 0);
       await viewBtn(MATRIX_VIEW.THIRD).click(); await view.waitForTimeout(SETTLE_MS);
       ok("3P again: the mode switch is back", await view.locator("#modeSwitch").isVisible());
+      ok("1P/3P switch: still aligned with the Image column", Math.abs(await switchOffset()) <= ALIGN_TOLERANCE_PX, await switchOffset());
       ok("slider: Mild's hover lists the protections", (tickTitles[LEVEL.MILD - LEVEL_INFO[0].level] || "").includes(PROTECTIONS[0].label));
       // Owner 2026-12-04: the whitelist is the LAST protection bullet, and only at the levels where it is applied
       const tickOf = (lvl) => (tickTitles[lvl - LEVEL_INFO[0].level] || "").split("\n");
@@ -355,12 +368,14 @@ async function main() {
       const own = m1 && m1.rows.length === 1 ? m1.rows[0] : null;
       ok("1P view: only this site, its subdomains under it", !!own && own.host === SITE && own.children.some((c) => c.host === OWN_HOST),
          m1 && m1.rows.map((r) => r.host));
-      ok("1P view: no column-header rules, every column in force", !!m1 && m1.columnRules === null && COLUMN_KEYS.every((c) => m1.inForce[c]), m1 && m1.inForce);
+      ok("1P view: no column-header rules; CODE (Smart's default) leaves the image column alone", !!m1 && m1.columnRules === null &&
+         m1.inForce[COLUMN.SCRIPT] && !m1.inForce[COLUMN.IMAGE], m1 && m1.inForce);
       ok("1P view: the level does not block the site's own image", !!own && own.cells[COLUMN.IMAGE].action === ALLOW && own.cells[COLUMN.IMAGE].level === null,
          own && own.cells[COLUMN.IMAGE]);
     }
     b = await loadAndCollect();
     ok("1P: the site's own image loads without a rule", !b.has(OWN_IMG_KEY), [...b]);
+    await sendT(MSG.SET_CONTENT_MODE, { mode: CONTENT_MODE.ALL });   // CODE | ALL is generic: ALL lets the 1P image rule act
     res = await sendT(MSG.MATRIX_CLICK, { scope: SITE, dest: OWN_HOST, column: COLUMN.IMAGE, action: BLOCK, view: MATRIX_VIEW.FIRST });
     {
       const ch = res.ok ? res.data.matrix.rows[0].children.find((c) => c.host === OWN_HOST) : null;
@@ -368,7 +383,10 @@ async function main() {
          ch.cells[COLUMN.IMAGE].ruleLevel === LEVEL.SMART, ch && ch.cells[COLUMN.IMAGE]);
     }
     b = await loadAndCollect();
-    ok("1P rule: the site's own image blocked, though 3P-code leaves images to the level", b.has(OWN_IMG_KEY), [...b]);
+    ok("1P rule (ALL): the site's own image blocked", b.has(OWN_IMG_KEY), [...b]);
+    await sendT(MSG.SET_CONTENT_MODE, { mode: CONTENT_MODE.CODE });
+    b = await loadAndCollect();
+    ok("1P rule (CODE): no effect on images, as for third parties", !b.has(OWN_IMG_KEY), [...b]);
     await sendT(MSG.MATRIX_REVERT, { scope: SITE });
     b = await loadAndCollect();
     ok("1P rule reverted: the image loads again", !b.has(OWN_IMG_KEY), [...b]);

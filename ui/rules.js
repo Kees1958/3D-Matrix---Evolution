@@ -61,7 +61,7 @@ const TEXT = Object.freeze({
   SORT: (head) => `Sort by ${head}`,
   ALL: "all",
   ALL_SHORT: "–",                      // level filter: all levels (the narrow column has no room for "all")
-  NOT_IN_FORCE: "No effect: its level is set to 3P-code (Script and Frame only). Switch that level to 3P-all in the popup to use this rule."
+  NOT_IN_FORCE: "No effect: its level is set to CODE (Script and Frame only). Switch that level to ALL in the popup to use this rule."
 });
 const SORT_ARROW = Object.freeze({ ASC: "▲", DESC: "▼", NONE: "↕" });
 const TEXT_MIME = "text/plain";
@@ -89,7 +89,7 @@ function send(type, extra = {}) {
 
 // ── Rows ─────────────────────────────────────────────────────────────────────
 function fieldsOf(r) { return { level: String(r.level), site: r.scope, dest: r.dest, type: r.column, action: r.action }; }
-// inForce = false: the rule's column is left out by the content mode of its level(s) (3P-code) — kept, no effect.
+// inForce = false: the rule's column is left out by the content mode of its level(s) (CODE) — kept, no effect.
 function fromModel(r) { const f = fieldsOf(r); return { id: nextId++, ...f, orig: f, status: r.status, inForce: r.inForce, error: null }; }
 const isEdited = (row) => !row.orig || EDIT_FIELDS.some((f) => row[f] !== row.orig[f]);
 const statusOf = (row) => (isEdited(row) ? EDITED : row.status);

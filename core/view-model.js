@@ -28,7 +28,7 @@ import { RULE_LEVELS, LEVEL_INFO, COLUMN_KEYS, LEVEL_BLOCK_LEVELS, MATRIX_ACTION
          SAFER_REGIONS_LEVELS, RULE_STATUS, MATRIX_VIEW, DEFAULT_MATRIX_VIEW } from "../data/constants.js";
 import { parseHttpUrl, registeredDomain } from "../util/domain.js";
 import { effectiveLevel, lockedLevelOf, isInSaferRegions } from "./policy.js";
-import { effectiveRules, ruleKey, targetKey, tempCount, isFirstPartyRule } from "./matrix-model.js";
+import { effectiveRules, ruleKey, targetKey, tempCount } from "./matrix-model.js";
 import { formatRules } from "./rule-text.js";
 import { decide, indexRules, levelDecision } from "./matrix-decide.js";
 import { columnInForce, modeOfLevel } from "./content-mode.js";
@@ -75,7 +75,7 @@ function rowOf(ctx, editIndex, host, rec, isDomain, children) {
 
 // view = MATRIX_VIEW: THIRD lists the third parties (one row per registered domain, subdomains as children); FIRST lists
 // the page's own site only (its registered domain and subdomains — owner 2026-12-04). In FIRST: no column-header rules
-// (a rule for "every first party" is not possible), every column in force (first-party rules ignore the content mode).
+// (a rule for "every first party" is not possible). The content mode (CODE | ALL) applies to both views.
 function buildMatrix(ctx, edits, recorded, view) {
   const first = view === MATRIX_VIEW.FIRST;
   const editIndex = new Set(edits.map(ruleKey));
@@ -97,7 +97,7 @@ function buildMatrix(ctx, edits, recorded, view) {
   });
   const columnRules = first ? null : Object.fromEntries(COLUMN_KEYS.map((c) => [c, ownPair(ctx.index, editIndex, ctx.pageSite, ANY_DEST, c)]));
   const rulesOn = RULE_LEVELS.includes(ctx.level);                 // level 1 (Off): no clicks, no rules
-  const inForce = Object.fromEntries(COLUMN_KEYS.map((c) => [c, rulesOn && (first || columnInForce(ctx.contentMode, c))]));
+  const inForce = Object.fromEntries(COLUMN_KEYS.map((c) => [c, rulesOn && columnInForce(ctx.contentMode, c)]));   // 1P and 3P alike
   return { view, rows, columnRules, inForce, rulesOn, tempCount: { site: tempCount(edits, ctx.pageSite), global: tempCount(edits, SCOPE_GLOBAL) },
            clickLevel: { site: rulesOn ? ctx.level : null, global: first ? null : ANY_LEVEL } };   // the Level a click writes, per scope
 }
@@ -111,7 +111,7 @@ export function rulesModel({ state, edits, errors = [] }) {
   const rows = effectiveRules(state.matrixRules, edits).map((r) => {
     const s = saved.get(ruleKey(r));
     return { ...r, status: s && s.action === r.action ? RULE_STATUS.SAVED : RULE_STATUS.TEMP,
-             inForce: isFirstPartyRule(r) || ruleLevels(r).some((l) => columnInForce(modeOfLevel(state, l), r.column)) };
+             inForce: ruleLevels(r).some((l) => columnInForce(modeOfLevel(state, l), r.column)) };
   });
   const inForce = new Set(rows.map(ruleKey));
   const removed = state.matrixRules.filter((r) => !inForce.has(ruleKey(r))).map((r) => ({ ...r, status: RULE_STATUS.DELETED }));

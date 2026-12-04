@@ -352,15 +352,20 @@ eq("3P-all at level 3: a cdn host's images are allowed", decide(bare(LEVEL.HIGH,
      cleanRule({ level: ANY_LEVEL, site: SITE, dest: OWN, type: COLUMN.IMAGE, action: BLOCK }).reason, PARSE_ERROR.FIRST_PARTY_LEVEL);
   eq("1P rule: a third-party rule for every level stays valid",
      !!normalizeRule({ level: ANY_LEVEL, scope: SITE, dest: TRACKER, column: COLUMN.IMAGE, action: BLOCK }), true);
-  // the content mode leaves images to the level at Smart (3P-code) — a first-party rule acts on them anyway
-  const st = stateWith(LEVEL.SMART, [at(LEVEL.SMART)]);
-  const ctx = { index: indexRules(st.matrixRules, LEVEL.SMART), pageSite: SITE, level: LEVEL.SMART, safeTlds: st.safeZone.tlds,
-                contentMode: CONTENT_MODE.CODE };
-  eq("1P: the rule decides the image cell in 3P-code", decide(ctx, OWN, COLUMN.IMAGE).action, BLOCK);
+  // owner 2026-12-04: CODE | ALL is generic — a first-party rule follows the level's content mode like any rule
+  const modes = (mode) => ({ ...DEFAULT_CONTENT_MODES, [LEVEL.SMART]: mode });
+  const stAll = stateWith(LEVEL.SMART, [at(LEVEL.SMART)], {}, modes(CONTENT_MODE.ALL));
+  const stCode = stateWith(LEVEL.SMART, [at(LEVEL.SMART)], {}, modes(CONTENT_MODE.CODE));
+  const ctx = { index: indexRules(stAll.matrixRules, LEVEL.SMART), pageSite: SITE, level: LEVEL.SMART, safeTlds: stAll.safeZone.tlds,
+                contentMode: CONTENT_MODE.ALL };
+  eq("1P: ALL — the rule decides the image cell", decide(ctx, OWN, COLUMN.IMAGE).action, BLOCK);
+  eq("1P: CODE — the image column is left alone, as for third parties", decide({ ...ctx, contentMode: CONTENT_MODE.CODE }, OWN, COLUMN.IMAGE).action, ALLOW);
   eq("1P: without a rule the level never blocks a first party", decide({ ...ctx, index: new Map() }, OWN, COLUMN.SCRIPT).action, ALLOW);
-  const dnr = buildDynamicRules(st, OPTS).find((r) => (r.condition.requestDomains || []).includes(OWN));
-  eq("1P: Chrome gets the image types, this site only", !!dnr && dnr.condition.resourceTypes.includes("image") &&
+  const ownRule = (st) => buildDynamicRules(st, OPTS).find((r) => (r.condition.requestDomains || []).includes(OWN));
+  const dnr = ownRule(stAll);
+  eq("1P: ALL — Chrome gets the image types, this site only", !!dnr && dnr.condition.resourceTypes.includes("image") &&
      JSON.stringify(dnr.condition.topDomains) === JSON.stringify([SITE]) && !dnr.condition.domainType, true);
+  eq("1P: CODE — an image rule is not given to Chrome", ownRule(stCode), undefined);
   eq("1P: not given to Chrome at another level", buildDynamicRules(stateWith(LEVEL.HIGH, [at(LEVEL.SMART)]), OPTS)
      .some((r) => (r.condition.requestDomains || []).includes(OWN)), false);
 }

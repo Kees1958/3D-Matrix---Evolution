@@ -22,8 +22,8 @@
 //      allowed, else blocked · Off: allowed. Built-in "script only" hosts: every column but Frame; "frame only":
 //      every column but Script.
 //   3. a column the mode leaves out, and the page's own (first-party) hosts: allowed (DEFAULT)
-//   First-party hosts (owner 2026-12-04): only this site's rules for them count (step 1, every column whatever the
-//   content mode), then a protection that covers first parties; the levels never block them.
+//   First-party hosts (owner 2026-12-04): only this site's rules for them count (step 1, on the columns of the content
+//   mode — CODE | ALL is generic), then a protection that covers first parties; the levels never block them.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { RULE_LEVELS, SCOPE_GLOBAL, ANY_DEST, ANY_COLUMN, MATRIX_ACTION, SOURCE, COLUMN,
@@ -53,9 +53,8 @@ export function indexRules(rules, level) {
 }
 
 function matrixDecision(index, pageSite, host, column, contentMode) {
+  if (!columnInForce(contentMode, column)) return null;                     // the mode leaves this column alone (1P and 3P)
   const hostSite = registeredDomain(host);
-  // the mode leaves this column to the level — for third parties only: first-party rules act on every column
-  if (hostSite !== pageSite && !columnInForce(contentMode, column)) return null;
   const scopes = pageSite ? [pageSite, SCOPE_GLOBAL] : [SCOPE_GLOBAL];
   for (const scope of scopes) {
     for (const dest of [...hostChain(host), ANY_DEST]) {

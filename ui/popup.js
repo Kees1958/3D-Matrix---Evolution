@@ -4,7 +4,8 @@
 // Opened as popup.html?tabId=N it shows that tab instead of the active one (detached view).
 // UI-only state: which domains are unfolded, the safer-regions fold.
 // Clicks always make a rule for THIS SITE at the page's level (owner 2026-12-03); rules for Everywhere or for all
-// levels are made on the My rules sheet. The switch "3P-code | 3P-all" sets what your rules act on (content mode).
+// levels are made on the My rules sheet. The switch "CODE | ALL" sets what the level and your rules act on (content
+// mode) — for first and third parties alike (owner 2026-12-04); "1P | 3P" sets which hosts the matrix lists.
 // All text goes in via textContent (host names are untrusted).
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -55,15 +56,15 @@ const TEXT = Object.freeze({
   SAVE_TITLE: (site) => `Make the temporary changes for ${site} permanent`,
   REVERT_TITLE: (site) => `Drop the temporary changes for ${site}`,
   MODE_TITLE: Object.freeze({
-    [CONTENT_MODE.CODE]: (lvl) => `Level ${lvl} and your rules act on third-party code only (Script, Frame); other columns are allowed`,
-    [CONTENT_MODE.ALL]:  (lvl) => `Level ${lvl} and your rules act on every column`
+    [CONTENT_MODE.CODE]: (lvl) => `CODE: at level ${lvl}, the level and your rules (first and third party) act on code only (Script, Frame); other columns are allowed`,
+    [CONTENT_MODE.ALL]:  (lvl) => `ALL: at level ${lvl}, the level and your rules (first and third party) act on every column`
   }),
   // Owner 2026-12-04: only the site the clicks make rules for, left of the 1P | 3P switch (no "clicks:", no level — the
   // slider shows the level); the hover text says the rest
   CLICK_WHERE_TITLE: (site, lvl) => `A click makes a rule for ${site} at level ${lvl}. Rules for every site or every level: My rules.`,
   // Level 1 (owner 2026-12-04): completely off — no rules, no clicks
   LEVEL_OFF_CELL: "Level 1 is off: nothing is blocked. Your rules do not apply. Choose level 2 or higher to use the matrix.",
-  OFF_COLUMN: (title, lvl) => `${title}: allowed. With 3P-code, level ${lvl} and your rules do not act on this column. Choose 3P-all to include it.`,
+  OFF_COLUMN: (title, lvl) => `${title}: allowed. With CODE, level ${lvl} and your rules do not act on this column. Choose ALL to include it.`,
   RULE_LEVEL: (lvl) => (lvl === ANY_LEVEL ? " (all levels)" : ` (level ${lvl})`),
   ACTION: Object.freeze({ [MATRIX_ACTION.ALLOW]: "allowed", [MATRIX_ACTION.BLOCK]: "blocked" }),
   SOURCE: Object.freeze({
@@ -293,7 +294,7 @@ function halves(target, what, note = "") {
 // Cell look (owner 2026-12-03, 1.0.4: "one colour per cell", like uMatrix):
 //   type cell     what really happens — dark green / dark red: your rule decides (on the cell, its row, its column
 //                 or a parent domain; site or Everywhere alike) · light green / light red: the level decides ·
-//                 grey: nobody decides (level Off, or a column 3P-code leaves out) → allowed
+//                 grey: nobody decides (level Off, or a column CODE leaves out) → allowed
 //   domain name / column header — dark green / dark red when you set a rule on that very target (the site rule wins)
 //   dashed        the deciding rule is temporary (Save / Revert)
 // Which rule or level decided, and at which level a rule counts: the hover text and My rules.
@@ -324,7 +325,7 @@ function headRow() {
     const lbl = el("span", "lbl");
     lbl.append(el("span", "", col.label[0]));
     if (col.label[1]) lbl.append(el("br"), el("span", "", col.label[1]));          // two header rows, same ink
-    if (!model.matrix.inForce[col.key]) {                                            // left out by 3P-code, or level 1
+    if (!model.matrix.inForce[col.key]) {                                            // left out by CODE, or level 1
       th.classList.add("off"); th.title = model.matrix.rulesOn ? TEXT.OFF_COLUMN(col.title, model.level) : TEXT.LEVEL_OFF_CELL;
       th.append(lbl); tr.append(th);
       continue;
@@ -364,7 +365,7 @@ function hostRow(m, row, child) {
   for (const col of COLUMNS) {
     const c = row.cells[col.key];
     const td = el("td");
-    if (!m.matrix.inForce[col.key]) {                                                // left out by 3P-code
+    if (!m.matrix.inForce[col.key]) {                                                // left out by CODE
       // a protection still blocks here (protections do not follow the content mode): the level's tint + why
       const byProtection = c.source === SOURCE.PROTECTION;
       td.className = byProtection ? `off ${cellLook(c).join(" ")}` : "off";
@@ -385,6 +386,18 @@ function hostRow(m, row, child) {
   return tr;
 }
 
+// Owner 2026-12-04: the 1P | 3P switch starts where the Image column starts. The table spreads its spare width over
+// the columns (table-layout: fixed, width 100%), so the column edge is measured, not computed: the site name before
+// the switch gets exactly the width up to it (minus the bar's gap). Runs after every table render.
+function alignViewSwitch() {
+  const firstData = $("mxHead").querySelector("th:nth-child(2)");
+  const name = $("clickWhere");
+  if (!firstData || !name.parentElement) return;                                    // guard: no table drawn yet
+  const gap = parseFloat(getComputedStyle(name.parentElement).columnGap) || 0;
+  const width = firstData.getBoundingClientRect().left - name.getBoundingClientRect().left - gap;
+  name.style.width = `${Math.max(0, width)}px`;
+}
+
 function renderMatrix(m) {
   $("matrix").hidden = !m.matrix;
   if (!m.matrix) return;
@@ -397,8 +410,7 @@ function renderMatrix(m) {
     b.title = TEXT.VIEW_TITLE[b.dataset.view](m.site);
   }
   const lvl = m.matrix.clickLevel.site;
-  // level 1: nothing to act on · 1P: the content mode is about third parties only (first-party rules act on every column)
-  $("modeSwitch").hidden = !m.matrix.rulesOn || m.matrix.view === MATRIX_VIEW.FIRST;
+  $("modeSwitch").hidden = !m.matrix.rulesOn;                                        // level 1: nothing to act on
   $("clickWhere").textContent = m.site;
   $("clickWhere").title = m.matrix.rulesOn ? TEXT.CLICK_WHERE_TITLE(m.site, lvl) : TEXT.LEVEL_OFF_CELL;
   const temp = m.matrix.tempCount.site;
@@ -417,6 +429,7 @@ function renderMatrix(m) {
     if (unfolded.has(row.host)) for (const ch of row.children) rows.push(hostRow(m, ch, true));
   }
   $("mxBody").replaceChildren(...rows);
+  alignViewSwitch();
   $("mxEmpty").textContent = TEXT.EMPTY[m.matrix.view];
   $("mxEmpty").hidden = rows.length > 0;
   // Info line (owner 2026-12-04): always shown with the matrix; its hover explains the cell colours
@@ -495,7 +508,7 @@ function wire() {
     b.addEventListener("click", () => { if (busy || view === matrixView) return; matrixView = view; act(MSG.GET_POPUP); });
     return b;
   }));
-  // Content mode: "3P-code | 3P-all" (owner 2026-12-03) — what your rules act on; Chrome's rules follow at once.
+  // Content mode: "CODE | ALL" (owner 2026-12-03; labels 2026-12-04) — what the level and your rules act on; Chrome's rules follow at once.
   $("modeSwitch").replaceChildren(...[CONTENT_MODE.CODE, CONTENT_MODE.ALL].map((mode) => {
     const b = el("button", "seg-btn", CONTENT_MODE_LABEL[mode]);
     b.type = "button";

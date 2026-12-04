@@ -80,7 +80,7 @@ export const MAIN_FRAME_TYPE = "main_frame";
 // site's hosts (the registered domain and its subdomains). The levels never block first parties, so in the 1P view
 // only your rules (and a protection that covers first parties, such as Web Bundles) decide. A first-party rule:
 //   · counts for this site only (never Everywhere), for one host (never a column header) and one level (never ANY_LEVEL)
-//   · acts on every column, whatever the level's content mode (the mode is about third parties; it is hidden in 1P)
+//   · acts on the columns of the level's content mode, like any rule (owner 2026-12-04: CODE | ALL is generic, 1P and 3P)
 export const MATRIX_VIEW = Object.freeze({ FIRST: "1p", THIRD: "3p" });
 export const MATRIX_VIEW_LABEL = Object.freeze({ [MATRIX_VIEW.FIRST]: "1P", [MATRIX_VIEW.THIRD]: "3P" });
 export const DEFAULT_MATRIX_VIEW = MATRIX_VIEW.THIRD;
@@ -96,7 +96,8 @@ export const CONTENT_MODE_COLUMNS = Object.freeze({
   [CONTENT_MODE.CODE]: CODE_COLUMNS,
   [CONTENT_MODE.ALL]:  COLUMN_KEYS
 });
-export const CONTENT_MODE_LABEL = Object.freeze({ [CONTENT_MODE.CODE]: "3P-code", [CONTENT_MODE.ALL]: "3P-all" });
+// Owner 2026-12-04: the switch sits right after 1P | 3P, so its buttons say only CODE | ALL (the "3P" is already there)
+export const CONTENT_MODE_LABEL = Object.freeze({ [CONTENT_MODE.CODE]: "CODE", [CONTENT_MODE.ALL]: "ALL" });
 // Defaults per level (owner 2026-12-03: Smart and High 3P-code, Strict 3P-all; Off and Mild: 3P-all, so your clicks
 // work on every column while the level blocks no third party). The popup switch changes the mode of the page's level.
 // The protections do not follow the content mode: they always act on the request types they name.
