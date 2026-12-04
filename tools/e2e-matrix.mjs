@@ -231,18 +231,22 @@ async function main() {
       const cell = view.locator("td.host-cell.ext-blocked", { hasText: TRACKER }).first();
       const halfTitle = await cell.locator(".half.bottom").getAttribute("title");
       ok("popup: hovering the yellow name explains it", !!halfTitle && halfTitle.includes(YELLOW_HINT), halfTitle);
-      // Owner 2026-12-04: one info line; a click opens what the cell looks mean in two aligned columns below it (a second
-      // click closes it) — at least the owner's five (faded red/green, bright red/green, the temporary mark), each with a
-      // sample of the matrix's own class
+      // Owner 2026-12-04 (second version): one info line; HOVERING it shows what the cell looks mean in two aligned
+      // columns ABOVE the line, over the matrix, on top of every cell — at least the owner's five (faded red/green,
+      // bright red/green, the temporary mark), each with a sample of the matrix's own class
       const tip = view.locator("#mxLegendTip");
-      ok("info line: shown, the explanation closed until clicked", await view.locator("#mxLegendBtn").isVisible() && !(await tip.isVisible()));
+      ok("info line: shown, the explanation hidden until hovered", await view.locator("#mxLegendBtn").isVisible() && !(await tip.isVisible()));
       await view.locator("#mxLegendBtn").hover();
-      ok("info line: hovering alone does not open it", !(await tip.isVisible()));
-      await view.locator("#mxLegendBtn").click();
       const terms = await view.locator("#mxLegendRows dt").allTextContents();
       const defs = await view.locator("#mxLegendRows dd").allTextContents();
       const looks = await view.locator("#mxLegendRows dt .legend-swatch").evaluateAll((els) => els.map((e) => [...e.classList]).flat());
-      ok("info line: a click shows each look with its meaning", await tip.isVisible() && terms.length === defs.length &&
+      ok("info line: hovering opens it above the line, on top of the matrix", await tip.isVisible() && await view.evaluate(() => {
+        const t = document.getElementById("mxLegendTip").getBoundingClientRect();
+        const line = document.getElementById("mxLegendBtn").getBoundingClientRect();
+        const top = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+        return t.bottom <= line.top && !!top && !!top.closest("#mxLegendTip");
+      }));
+      ok("info line: each look with its meaning", await tip.isVisible() && terms.length === defs.length &&
          terms.length === (await view.locator("#mxLegendRows dt .legend-swatch").count()) && defs.every((d) => d.length > 0), { terms, defs });
       ok("info line: the owner's five looks are explained", LEGEND_REQUIRED_LOOKS.every((c) => looks.includes(c)), looks);
       const lefts = await view.locator("#mxLegendRows dd").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
@@ -250,12 +254,9 @@ async function main() {
       const inside = await view.evaluate(() => { const r = document.getElementById("mxLegendTip").getBoundingClientRect();
         return r.left >= 0 && r.top >= 0 && r.right <= innerWidth; });
       ok("info line: the explanation stays inside the popup", inside);
-      const mxBottom = await view.evaluate(() => document.getElementById("mxBody").getBoundingClientRect().bottom);
-      const tipTop = await view.evaluate(() => document.getElementById("mxLegendTip").getBoundingClientRect().top);
-      ok("info line: the explanation opens below the matrix (never covers it)", tipTop >= mxBottom, { tipTop, mxBottom });
       if (SHOT) await view.screenshot({ path: `${SHOT}-legend.png`, fullPage: true });
-      await view.locator("#mxLegendBtn").click();
-      ok("info line: a second click closes it", !(await tip.isVisible()) && (await view.locator("#mxLegendBtn").getAttribute("aria-expanded")) === "false");
+      await view.mouse.move(0, 0);                                      // move away: the hover ends
+      ok("info line: moving away hides it", !(await tip.isVisible()));
       // Theme switch (sun · moon): Auto shows the system's icon; click = fix it; click the fixed one again = Auto
       await view.emulateMedia({ colorScheme: "light" });
       await view.waitForTimeout(SETTLE_MS);

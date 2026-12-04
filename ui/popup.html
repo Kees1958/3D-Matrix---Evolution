@@ -44,7 +44,7 @@
 
 <section id="safeZone" class="safer-regions" hidden>
   <button id="safeToggle" class="safe-toggle mono" type="button" aria-expanded="false">
-    <span id="safeTitle">Safer regions</span><span id="safeArrow" aria-hidden="true">▼</span>
+    <span><span id="safeTitle">Safer regions</span><span id="safeHint" class="safe-hint"></span></span><span id="safeArrow" aria-hidden="true">▼</span>
   </button>
   <div id="safeBody" class="safe-body" hidden>
     <div class="add-row">
@@ -79,14 +79,14 @@
     </table>
     <p id="mxEmpty" class="mx-empty" hidden>No third-party requests on this page yet — they appear here as the page loads.</p>
   </div>
-  <!-- Owner 2026-12-04: one info line under the matrix; a click opens (and a second click closes) what the cell looks
-       mean, in two aligned columns below it (ui/popup.js TEXT.LEGEND_ROWS) — like Safe Surfing Sentinel's "Click to show
-       what protections are active", with the same small "i". Closed whenever the popup opens. -->
+  <!-- Owner 2026-12-04: one info line under the matrix; hovering it (or keyboard focus) shows what the cell looks mean,
+       in two aligned columns ABOVE the line, over the matrix (ui/popup.js TEXT.LEGEND_ROWS) — the popup has no room
+       below it. The small "i" is Safe Surfing Sentinel's. -->
   <div id="mxLegend" class="mx-legend">
-    <button id="mxLegendBtn" type="button" class="info-line" aria-expanded="false" aria-controls="mxLegendTip">
+    <button id="mxLegendBtn" type="button" class="info-line" aria-describedby="mxLegendTip">
       <span id="mxLegendText"></span><span class="info-dot" aria-hidden="true">i</span>
     </button>
-    <div id="mxLegendTip" class="legend-tip" hidden><dl id="mxLegendRows" class="legend-grid"></dl></div>
+    <div id="mxLegendTip" class="legend-tip" role="tooltip"><dl id="mxLegendRows" class="legend-grid"></dl></div>
   </div>
 </section>
 

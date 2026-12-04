@@ -89,7 +89,7 @@ const TEXT = Object.freeze({
   // the look (the same classes the matrix uses, so the colours always match the theme) with its name · the meaning.
   // Corrected from the owner's draft: "your rule" (a click or My rules) instead of "user click"; the temporary mark is
   // a dashed outline; grey and the yellow name added (they are on screen too).
-  LEGEND_INFO: "Click to show what the colours mean",
+  LEGEND_INFO: "What the colours mean",
   LEGEND_ROWS: Object.freeze([
     Object.freeze({ look: "lvl-block",          name: "Faded red",      meaning: "blocked by the rules of this level (or by a protection)" }),
     Object.freeze({ look: "lvl-allow",          name: "Faded green",    meaning: "allowed by the rules of this level" }),
@@ -100,9 +100,9 @@ const TEXT = Object.freeze({
     Object.freeze({ look: "ext-blocked",        name: "Yellow name",    meaning: "another extension blocked some of its requests" })
   ]),
   SAFER_TITLE: (n) => `Safer regions — ${n} TLDs`,
-  // Owner 2026-12-04: hover text of the whole safer-regions line (the arrow sits far to the right; no room for a text)
-  SAFER_HOVER: Object.freeze({ CLOSED: "Click to show the whitelisted Top Level Domains",
-                               OPEN: "Click to hide the whitelisted Top Level Domains" }),
+  // Owner 2026-12-04: right behind "Safer regions — N TLDs" (the arrow sits far to the right), no hover text
+  SAFER_HINT: Object.freeze({ CLOSED: "(click to show whitelisted Top Level Domains)",
+                              OPEN: "(click to hide whitelisted Top Level Domains)" }),
   ZONE_IN: "IN SAFER REGIONS", ZONE_OUT: "OUTSIDE SAFER REGIONS",
   // Theme icons: following the system / fixed and selected (click again = follow) / the other one
   THEME_TITLE_FOLLOWING: (t) => `${THEME_LABEL[t]}: follows your system. Click to always use ${THEME_LABEL[t]}`,
@@ -130,7 +130,6 @@ let busy = false;              // guard: one request at a time
 let refreshTimer = null;
 let darkQuery = null;          // matchMedia(PREFERS_DARK_QUERY) — Auto follows it; listener released on pagehide
 const unfolded = new Set();    // domains whose subdomains are shown (default: folded)
-let legendOpen = false;        // owner 2026-12-04: the colour explanation, opened by a click (never remembered)
 let matrixView = DEFAULT_MATRIX_VIEW;   // owner 2026-12-04: 1P | 3P switch — every popup opens on 3P (never remembered)
 
 const $ = (id) => document.getElementById(id);
@@ -268,7 +267,7 @@ function renderTop(m) {
   $("safeTitle").textContent = TEXT.SAFER_TITLE(m.safeZone.tlds.length);
   $("safeArrow").textContent = safeOpen ? ARROW.UP : ARROW.DOWN;
   $("safeToggle").setAttribute("aria-expanded", String(safeOpen));
-  $("safeToggle").title = safeOpen ? TEXT.SAFER_HOVER.OPEN : TEXT.SAFER_HOVER.CLOSED;
+  $("safeHint").textContent = safeOpen ? TEXT.SAFER_HINT.OPEN : TEXT.SAFER_HINT.CLOSED;
   $("safeBody").hidden = !safeOpen;
   $("tldTags").replaceChildren(...m.safeZone.tlds.map((t) => {
     const tag = el("span", "tag", t);
@@ -441,8 +440,6 @@ function renderMatrix(m) {
   $("mxEmpty").hidden = rows.length > 0;
   // Info line (owner 2026-12-04): always shown with the matrix; its hover explains the cell colours
   $("mxLegendText").textContent = TEXT.LEGEND_INFO;
-  $("mxLegendBtn").setAttribute("aria-expanded", String(legendOpen));
-  $("mxLegendTip").hidden = !legendOpen;
   $("mxLegendRows").replaceChildren(...TEXT.LEGEND_ROWS.flatMap((r) => {
     const dt = el("dt");
     dt.append(el("span", `legend-swatch ${r.look}`), document.createTextNode(r.name));
@@ -527,7 +524,6 @@ function wire() {
   $("saveBtn").addEventListener("click", () => act(MSG.MATRIX_SAVE, { scope: model && model.site }));
   $("revertBtn").addEventListener("click", () => act(MSG.MATRIX_REVERT, { scope: model && model.site }));
   $("rulesBtn").addEventListener("click", () => openRulesWindow().then(() => window.close()).catch((e) => showError($("popupStatus"), e, "My rules")));
-  $("mxLegendBtn").addEventListener("click", () => { legendOpen = !legendOpen; render(); });
   $("reloadBtn").addEventListener("click", () => { if (tab) chrome.tabs.reload(tab.id).catch(() => { /* tab closed */ }); });
 }
 

@@ -18,6 +18,7 @@
   --scrollbar-w: 16px;                        /* room kept for the popup's vertical scrollbar (scrollbar-gutter) */
   --table-max-h: 330px;
   --col-w: 62px; --host-w: 256px; --cell-h: 26px; --tick-h: 62px;
+  --legend-layer: 100;              /* the colour explanation lies above every matrix layer (cells, halves, fold arrows) */
   --info-dot: 13px;                 /* the info line's small "i" (as Safe Surfing Sentinel) */
 }
 /* Owner 2026-12-04: no horizontal scrollbar — when the popup grows taller than Chrome allows, its vertical scrollbar
@@ -64,6 +65,7 @@ body { width: calc(var(--popup-w) - var(--scrollbar-w)); }
 
 /* Safer regions (level 2) */
 .safer-regions { padding: 0 var(--pad) 6px; border-bottom: 1px solid var(--border); }
+.safe-hint { margin-left: 8px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); }   /* owner 2026-12-04 */
 .safe-toggle { width: 100%; background: none; border: none; color: var(--title); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; height: 28px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
 .safe-body { display: flex; flex-direction: column; gap: 6px; }
 .add-row { display: flex; gap: 6px; }
@@ -135,18 +137,21 @@ td.host-cell .lbl { display: inline; }
 /* Temporary: a dashed outline in --mark (--bright, or --on-status on a dark fill). */
 .temp { outline: 1px dashed var(--mark); outline-offset: -3px; }
 .mx-empty { margin: 10px; color: var(--dim); }
-/* Info line under the matrix (owner 2026-12-04): a click opens the explanation of the cell looks BELOW the line (it
-   never covers the matrix), as two aligned columns; a second click closes it. The "i" is Safe Surfing Sentinel's
-   .info-dot (same size and shape). */
-.mx-legend { margin: 6px 2px 0; }
+/* Info line under the matrix (owner 2026-12-04, second version): the explanation of the cell looks is a HOVER (also on
+   keyboard focus) that opens ABOVE the line, over the matrix — the popup has no room below it. Two aligned columns.
+   It sits in its own stacking layer (z-index above the matrix's cells, halves and fold arrows). The "i" is Safe Surfing
+   Sentinel's .info-dot (same size and shape). */
+.mx-legend { margin: 6px 2px 0; position: relative; }
 .info-line { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; padding: 0;
   color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
-.info-line:hover, .info-line:focus-visible, .info-line[aria-expanded="true"] { color: var(--bright); }
+.info-line { cursor: help; }
+.mx-legend:hover .info-line, .info-line:focus-visible { color: var(--bright); }
 .info-dot { display: inline-flex; align-items: center; justify-content: center; width: var(--info-dot); height: var(--info-dot);
   border: 1.5px solid currentColor; border-radius: 50%; font: italic 700 9px Georgia, "Times New Roman", serif; flex-shrink: 0; }
-.legend-tip { margin-top: 6px; padding: 8px 10px; background: var(--surface); color: var(--bright);
+.legend-tip { display: none; position: absolute; left: 0; bottom: calc(100% + 4px); z-index: var(--legend-layer);
+  padding: 8px 10px; background: var(--surface); color: var(--bright); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--dim); border-radius: var(--radius); font-size: 11px; width: max-content; }
-.legend-tip[hidden] { display: none; }
+.mx-legend:hover .legend-tip, .mx-legend:focus-within .legend-tip { display: block; }
 .legend-grid { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; row-gap: 3px; margin: 0; }
 .legend-grid dt { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 /* A sample of each look, with the matrix's own classes (lvl-*, fill-*, temp, ext-blocked) — never a typed colour. */

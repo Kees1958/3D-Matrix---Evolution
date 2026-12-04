@@ -1,8 +1,9 @@
 # Changelog — 3D Matrix Evolution
 
 ## Next version (not zipped yet)
-- **Safer regions: a hover text instead of the text behind the title** (owner 2026-12-04, too little room): "Click to
-  show the whitelisted Top Level Domains" ("… hide …" when open).
+- **What the colours mean: a hover again** (owner 2026-12-04, too little room for it to open below the matrix). The line
+  "What the colours mean (i)" opens the explanation ABOVE itself, over the matrix, on hover or keyboard focus — on top of
+  every cell and fold arrow.
 - **No horizontal scrollbar in the popup** any more: room is kept for the vertical scrollbar that appears when the
   popup is taller than Chrome allows (e.g. with the colour explanation open).
 
