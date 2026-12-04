@@ -1,6 +1,6 @@
 # Changelog — 3D Matrix Evolution
 
-## Next version (not zipped yet)
+## 1.0.14 (prototype, zipped 2026-12-04)
 - **Never runs with an old service worker** (owner 2026-12-04): the popup and My rules compare the manifest version on disk with the
   version the service worker started with, and reloads the extension when they differ (`ui/stale-worker.js`). That
   happens when an unpacked folder is overwritten with a new version without pressing reload on chrome://extensions.
