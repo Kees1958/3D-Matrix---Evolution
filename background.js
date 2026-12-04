@@ -107,12 +107,15 @@ function scopeOf(msg) {
 async function modelFor(msg, current) {
   const { state, edits } = current || { state: await loadState(), edits: await loadEdits() };
   const recorded = await Recorder.getTab(msg.tabId);
-  return popupModel({ state, edits, tabUrl: msg.url, recorded, view: msg.view });   // view validated there
+  // workerVersion: the version THIS service worker was started with — the popup compares it with the manifest on disk
+  // (ui/stale-worker.js) and reloads the extension when they differ (owner 2026-12-04)
+  return { ...popupModel({ state, edits, tabUrl: msg.url, recorded, view: msg.view }),   // view validated there
+           workerVersion: chrome.runtime.getManifest().version };
 }
 
 async function rulesFor(current, errors) {
   const { state, edits } = current || { state: await loadState(), edits: await loadEdits() };
-  return rulesModel({ state, edits, errors });
+  return { ...rulesModel({ state, edits, errors }), workerVersion: chrome.runtime.getManifest().version };   // ui/stale-worker.js
 }
 
 const HANDLERS = Object.freeze({

@@ -15,6 +15,7 @@ import { COLUMNS, LEVEL_INFO, LEVEL_MIN, RULE_LEVELS, ANY_LEVEL, ANY_COLUMN, ANY
          RULE_STATUS, ICON_DIR, ICON_UI_SIZE, RULES_EXPORT_FILE, RULES_IMPORT_MAX_BYTES, RULE_COMMENT, EXT_NAME } from "../data/constants.js";
 import { showStatus, showError, releaseStatus } from "./status-line.js";
 import { applyTheme, applyCachedTheme } from "./theme.js";
+import { reloadIfWorkerStale } from "./stale-worker.js";
 
 applyCachedTheme();
 
@@ -318,8 +319,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("importBtn").addEventListener("click", () => $("importFile").click());
   $("importFile").addEventListener("change", (e) => { importRules(e.target.files[0]); e.target.value = ""; });
   chrome.storage.onChanged.addListener(onStorageChanged);          // popup clicks show up here live
-  try { model = await send(MSG.RULES_GET); loadRows(); renderModel(); }
-  catch (e) { showError($("status"), e, "Could not load"); }
+  try {
+    model = await send(MSG.RULES_GET);
+    if (await reloadIfWorkerStale(model.workerVersion)) return;     // an old service worker: the extension restarts
+    loadRows(); renderModel();
+  } catch (e) { showError($("status"), e, "Could not load"); }
 });
 
 window.addEventListener("pagehide", () => {

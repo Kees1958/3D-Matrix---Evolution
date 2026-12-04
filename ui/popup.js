@@ -16,6 +16,7 @@ import { LEVEL, LEVEL_MIN, LEVEL_MAX, ICON_DIR, ICON_UI_SIZE, COLUMNS, ANY_DEST,
          MATRIX_VIEW, MATRIX_VIEW_LABEL, DEFAULT_MATRIX_VIEW } from "../data/constants.js";
 import { PROTECTIONS, PROTECTION_BY_KEY } from "../data/protections.js";
 import { showError, releaseStatus } from "./status-line.js";
+import { reloadIfWorkerStale } from "./stale-worker.js";
 import { applyTheme, applyCachedTheme } from "./theme.js";
 
 applyCachedTheme();                       // first paint in the stored theme (the model confirms it below)
@@ -99,6 +100,9 @@ const TEXT = Object.freeze({
     Object.freeze({ look: "ext-blocked",        name: "Yellow name",    meaning: "another extension blocked some of its requests" })
   ]),
   SAFER_TITLE: (n) => `Safer regions — ${n} TLDs`,
+  // Hover over the whole safer-regions line (owner 2026-12-04): the arrow sits far to the right
+  SAFER_HOVER: Object.freeze({ CLOSED: "Click to show the current list of allowed top-level domains (TLDs)",
+                               OPEN: "Click to hide the list of allowed top-level domains (TLDs)" }),
   ZONE_IN: "IN SAFER REGIONS", ZONE_OUT: "OUTSIDE SAFER REGIONS",
   // Theme icons: following the system / fixed and selected (click again = follow) / the other one
   THEME_TITLE_FOLLOWING: (t) => `${THEME_LABEL[t]}: follows your system. Click to always use ${THEME_LABEL[t]}`,
@@ -264,6 +268,7 @@ function renderTop(m) {
   $("safeTitle").textContent = TEXT.SAFER_TITLE(m.safeZone.tlds.length);
   $("safeArrow").textContent = safeOpen ? ARROW.UP : ARROW.DOWN;
   $("safeToggle").setAttribute("aria-expanded", String(safeOpen));
+  $("safeToggle").title = safeOpen ? TEXT.SAFER_HOVER.OPEN : TEXT.SAFER_HOVER.CLOSED;
   $("safeBody").hidden = !safeOpen;
   $("tldTags").replaceChildren(...m.safeZone.tlds.map((t) => {
     const tag = el("span", "tag", t);
@@ -532,6 +537,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const t = await targetTab();
     tab = t ? { id: t.id, url: t.url || "" } : null;
     model = await send(MSG.GET_POPUP);
+    if (await reloadIfWorkerStale(model.workerVersion)) return;   // an old service worker: the extension restarts
     render();
     refreshTimer = setInterval(refresh, POPUP_REFRESH_MS);
   } catch (e) { showError($("popupStatus"), e, "Could not load"); }
