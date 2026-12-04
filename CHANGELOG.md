@@ -21,14 +21,17 @@
   room; the host column is wider now. Their requests are counted under Other ("Pings, CSP reports, Web Bundles and other
   requests"). A rule for Web Bundles is refused with a clear message (`bundle` / `webbundle` in My rules or an imported
   file) — never turned into an Other rule, which would cover far more. A saved rule for the old column is dropped.
-- **New `1P | 3P` switch**, left of `3P-code | 3P-all` (owner 2026-12-04). 3P is the default every time the popup opens
-  (the matrix as before). 1P lists only the site's own hosts — its domain and its subdomains (header "FIRST PARTY (SUB)DOMAINS"; in 3P "THIRD PARTIES ACTIVE"). The levels never block
-  them; only your rules for this site do. A first-party rule always counts for this site and one level: never
-  Everywhere, never every level (`*` is refused in My rules, with the reason), never a column header (no rule for "every
-  host of this site"). It acts on every column, whatever the content mode, so the 3P-code / 3P-all switch is hidden in 1P.
-- **Matrix bar** (owner 2026-12-04): the site the clicks make rules for is shown in bold at the left, before the
-  `1P | 3P` switch — without "clicks:" and without the level (the slider shows it; the hover text says both). The
-  switches have the same height, text and corners as the buttons (Save, Revert, Reload page, My rules).
+- **New `1P | 3P` switch**, left of the content-mode switch (owner 2026-12-04). 3P is the default every time the popup
+  opens (the matrix as before). 1P lists only the site's own hosts — its domain and its subdomains (header "FIRST PARTY
+  (SUB)DOMAINS"; in 3P "THIRD PARTIES ACTIVE"). The levels never block them; only your rules for this site do. A
+  first-party rule always counts for this site and one level: never Everywhere, never every level (`*` is refused in
+  My rules, with the reason), never a column header (no rule for "every host of this site").
+- **`3P-code | 3P-all` is now `CODE | ALL`, and generic** (owner 2026-12-04): it applies to first- and third-party rules
+  alike (in 1P too), so a first-party image rule acts only when the level is set to ALL.
+- **Matrix bar** (owner 2026-12-04): the site the clicks make rules for is shown large and bold at the left — without
+  "clicks:" and without the level (the slider shows it; the hover text says both). The `1P | 3P` switch starts where the
+  Image column starts. The switches have the same height, text and corners as the buttons (Save, Revert, Reload page,
+  My rules).
 
 ## 1.0.12 (prototype, zipped 2026-12-04)
 - **Web Bundles second** (owner 2026-12-04): "Block Web Bundles (bundled resources that hide code)" is the second
