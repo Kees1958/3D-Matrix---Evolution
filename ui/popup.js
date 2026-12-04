@@ -41,7 +41,8 @@ const TEXT = Object.freeze({
     ...(locked ? ["", "This site is locked. To change its level, unlock it (padlock)."] : [])].join("\n"),
   LOCKED: (lvl) => `Locked to level ${lvl} — click to unlock`,
   UNLOCKED: (lvl) => `Lock level ${lvl} for this site`,
-  HOST_HEADER: Object.freeze({ [MATRIX_VIEW.THIRD]: "Third parties", [MATRIX_VIEW.FIRST]: "This site" }),
+  // owner 2026-12-04 (shown in capitals by popup.css): "THIRD PARTIES ACTIVE" · "FIRST PARTY (SUB)DOMAINS"
+  HOST_HEADER: Object.freeze({ [MATRIX_VIEW.THIRD]: "Third parties active", [MATRIX_VIEW.FIRST]: "First party (sub)domains" }),
   // 1P | 3P switch (owner 2026-12-04): what the matrix lists
   VIEW_TITLE: Object.freeze({
     [MATRIX_VIEW.FIRST]: (site) => `Show the hosts of ${site} itself (first party). The levels never block them; only your rules for this site and level do.`,

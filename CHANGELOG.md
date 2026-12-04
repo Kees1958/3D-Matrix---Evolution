@@ -22,7 +22,7 @@
   requests"). A rule for Web Bundles is refused with a clear message (`bundle` / `webbundle` in My rules or an imported
   file) — never turned into an Other rule, which would cover far more. A saved rule for the old column is dropped.
 - **New `1P | 3P` switch**, left of `3P-code | 3P-all` (owner 2026-12-04). 3P is the default every time the popup opens
-  (the matrix as before). 1P lists only the site's own hosts — its domain and its subdomains. The levels never block
+  (the matrix as before). 1P lists only the site's own hosts — its domain and its subdomains (header "FIRST PARTY (SUB)DOMAINS"; in 3P "THIRD PARTIES ACTIVE"). The levels never block
   them; only your rules for this site do. A first-party rule always counts for this site and one level: never
   Everywhere, never every level (`*` is refused in My rules, with the reason), never a column header (no rule for "every
   host of this site"). It acts on every column, whatever the content mode, so the 3P-code / 3P-all switch is hidden in 1P.

@@ -57,6 +57,7 @@ const [WHITELIST_HOST] = BUILTIN_BOTH;                   // a built-in whitelist
 const VENDOR = "vendor.test";
 const OWN_HOST = `static.${SITE}`;                          // a first-party subdomain the page loads from (1P view)
 const OWN_IMG_KEY = `${OWN_HOST}/own.gif`;
+const HOST_HEADER_SHOWN = Object.freeze({ "1p": "FIRST PARTY (SUB)DOMAINS", "3p": "THIRD PARTIES ACTIVE" });   // owner 2026-12-04
 const PAGE_URL = `https://${PAGE_HOST}/`;
 const HTTP_PAGE_URL = `http://${PAGE_HOST}/`;            // served by plainServer: one plain-HTTP third-party request
 const PLAIN_KEY = `${TRACKER}${PLAIN_PATH}`;
@@ -279,9 +280,11 @@ async function main() {
       ok("1P/3P switch: 3P pressed when the popup opens", await viewBtn(MATRIX_VIEW.THIRD).getAttribute("aria-pressed") === "true");
       ok("1P/3P switch: left of the 3P-code/3P-all switch",
          await view.evaluate(() => document.getElementById("viewSwitch").nextElementSibling === document.getElementById("modeSwitch")));
+      const shownHeader = async () => (await view.locator("#mxHead th.host-col").innerText()).trim();   // as displayed (capitals)
+      ok("3P: host column header", await shownHeader() === HOST_HEADER_SHOWN[MATRIX_VIEW.THIRD], await shownHeader());
       await viewBtn(MATRIX_VIEW.FIRST).click(); await view.waitForTimeout(SETTLE_MS);
-      ok("1P: header names this site, mode switch hidden, no header halves",
-         (await view.locator("#mxHead th.host-col").textContent()) === "This site" && await view.locator("#modeSwitch").isHidden() &&
+      ok("1P: header, mode switch hidden, no header halves",
+         await shownHeader() === HOST_HEADER_SHOWN[MATRIX_VIEW.FIRST] && await view.locator("#modeSwitch").isHidden() &&
          await view.locator("#mxHead .half").count() === 0);
       await viewBtn(MATRIX_VIEW.THIRD).click(); await view.waitForTimeout(SETTLE_MS);
       ok("3P again: the mode switch is back", await view.locator("#modeSwitch").isVisible());
