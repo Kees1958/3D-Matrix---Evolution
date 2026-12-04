@@ -2,7 +2,9 @@
 
 Third-party firewall in three dimensions — **level × site × request type**. Evolved from 3P Matrix Lite - test
 6.1.0 (3P Matrix 5.2.0's levels and locks + a uMatrix-style matrix). Chrome 155 or later; no backward-compatibility
-code. Licences: LICENSE.txt (GPLv3) and THIRD_PARTY_LICENSES.md.
+code. Licences: [LICENSE.txt](LICENSE.txt) (GPLv3) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Privacy policy: [PRIVACY.md](PRIVACY.md) — no data collected, nothing leaves your browser. The release zip holds the
+extension only (with the two licence files); README, CHANGELOG, STYLE_GUIDE, PRIVACY and tools/ stay on GitHub.
 
 Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → this folder.
 
