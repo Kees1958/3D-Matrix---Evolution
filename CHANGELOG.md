@@ -1,6 +1,6 @@
 # Changelog — 3D Matrix Evolution
 
-## Next version (not zipped yet)
+## 1.0.15 (prototype, zipped 2026-12-04)
 - **What the colours mean: a hover again** (owner 2026-12-04, too little room for it to open below the matrix). The line
   "What the colours mean (i)" opens the explanation ABOVE itself, over the matrix, on hover or keyboard focus — on top of
   every cell and fold arrow.
