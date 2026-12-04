@@ -20,6 +20,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LEVEL, LEVEL_INFO, RULES_PAGE, DEFAULT_STARTUP_LEVEL, SOURCE, COLUMN, SCOPE_GLOBAL, ANY_COLUMN, ANY_LEVEL, MATRIX_ACTION, THEME, RULE_STATUS, CONTENT_MODE } from "../data/constants.js";
 import { BUILTIN_BOTH } from "../data/builtin-domains.js";
+import { WHITELIST_LEVELS, PROTECTION_LEVELS } from "../data/constants.js";
 import { MSG } from "../data/message-types.js";
 import { registeredDomain } from "../util/domain.js";
 import { SPAM_TLDS } from "../data/spam-tlds.js";
@@ -49,6 +50,8 @@ const TRACKER = "tracker.test";
 const TRACKER_PIX = "pix.tracker.test";
 const CDN_HOST = "staticcdn.vendor.test";
 const FRAME_HOST = "widget.frame.test";
+const BULLET = "• ";                                        // a bullet line of the protections hover
+const WHITELIST_WORD = "whitelist";                         // the whitelist bullet names it
 const [WHITELIST_HOST] = BUILTIN_BOTH;                   // a built-in whitelist host (green at level 2 only)
 const VENDOR = "vendor.test";
 const PAGE_URL = `https://${PAGE_HOST}/`;
@@ -268,6 +271,14 @@ async function main() {
       ok("slider: every level has a hover text naming it and what it does", tickTitles.length === LEVEL_INFO.length &&
          LEVEL_INFO.every((info, i) => tickTitles[i].includes(info.name) && tickTitles[i].split("\n").length > 1), tickTitles);
       ok("slider: Mild's hover lists the protections", (tickTitles[LEVEL.MILD - LEVEL_INFO[0].level] || "").includes(PROTECTIONS[0].label));
+      // Owner 2026-12-04: the whitelist is the LAST protection bullet, and only at the levels where it is applied
+      const tickOf = (lvl) => (tickTitles[lvl - LEVEL_INFO[0].level] || "").split("\n");
+      for (const lvl of PROTECTION_LEVELS) {
+        const bullets = tickOf(lvl).filter((l) => l.startsWith(BULLET));
+        const wl = bullets.filter((l) => l.includes(WHITELIST_WORD));
+        ok(`slider: level ${lvl}'s protections ${WHITELIST_LEVELS.includes(lvl) ? "end with" : "do not mention"} the whitelist`,
+           WHITELIST_LEVELS.includes(lvl) ? wl.length === 1 && bullets[bullets.length - 1] === wl[0] : wl.length === 0, bullets);
+      }
       await view.close();
       // My rules: its own popup window; a second click brings that window back instead of opening another
       const rulesUrl = `chrome-extension://${extId}/${RULES_PAGE}`;

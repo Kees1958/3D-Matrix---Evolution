@@ -30,10 +30,11 @@ const TEXT = Object.freeze({
     [LEVEL.HIGH]:   (mode) => `Blocks 3P ${TEXT_WHAT[mode]}, except from hosts with “cdn” in the name. The protections are on.`,
     [LEVEL.STRICT]: (mode) => `Blocks all 3P ${TEXT_WHAT[mode]}. Only your matrix rules can allow them. The protections are on.`
   }),
-  // Hover text of the level note at the levels with protections (data/protections.js, in its order)
+  // Hover text of the level note at the levels with protections (data/protections.js, in its order). Owner 2026-12-04:
+  // the whitelist is the LAST bullet, and only at the levels where it is applied — no line at the others.
   PROTECTIONS_TITLE: (whitelistApplies) => ["Protections on every site (level " + LEVEL.MILD + " and higher):",
     ...PROTECTIONS.map((p) => `• ${p.label}`),
-    whitelistApplies ? "The built-in whitelist is applied to prevent website breakage." : "The built-in whitelist is not applied."].join("\n"),   // owner's wording
+    ...(whitelistApplies ? ["• The built-in whitelist is applied to prevent website breakage."] : [])].join("\n"),   // owner's wording
   // Slider hover (owner 2026-12-04): dot, number and name of a level share one text
   TICK_TITLE: (n, info, note, protections, locked) => [`Level ${n} — ${info.name}`, note, ...(protections ? ["", protections] : []),
     ...(locked ? ["", "This site is locked. To change its level, unlock it (padlock)."] : [])].join("\n"),

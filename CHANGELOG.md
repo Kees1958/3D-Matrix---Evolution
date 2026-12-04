@@ -15,6 +15,8 @@
   `data/protection-data.js`; they come from the shared `network-data.js` and `messaging-bot-channels.js`.
 - **Fixed by that:** 3D Matrix's own copy of the local-network patterns missed two IPv6 ranges (fc00::/7 unique local,
   fe80::/10 link-local), so pages could reach those addresses. They are blocked now, as in 3P Matrix and SSS.
+- **Protections hover: the built-in whitelist is the last bullet** (owner 2026-12-04), and it is shown only at the levels
+  where it is applied (2 and 3). At levels 4 and 5 the list no longer mentions the whitelist.
 
 ## 1.0.12 (prototype, zipped 2026-12-04)
 - **Web Bundles second** (owner 2026-12-04): "Block Web Bundles (bundled resources that hide code)" is the second
