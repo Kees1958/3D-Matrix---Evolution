@@ -83,7 +83,7 @@ const TEXT = Object.freeze({
   ROW_TARGET: (host) => `every request type from ${host}`,
   COLUMN_TARGET: (title) => `${title.toLowerCase()} from every third party`,
   FOLD_OPEN: "Show subdomains", FOLD_CLOSE: "Hide subdomains",
-  BLOCKED_ELSEWHERE: "Yellow: another extension (for example uBD or another filter-list blocker) blocked some of these requests. 3D Matrix allows them. The cell colours show only what 3D Matrix decides.",
+  BLOCKED_ELSEWHERE: "Yellow: another extension blocked some of these requests. 3D Matrix allows them. The cell colours show only what 3D Matrix decides.",
   // Owner 2026-12-04: the info line under the matrix and what its hover explains — two aligned columns: a sample of
   // the look (the same classes the matrix uses, so the colours always match the theme) with its name · the meaning.
   // Corrected from the owner's draft: "your rule" (a click or My rules) instead of "user click"; the temporary mark is
@@ -96,7 +96,7 @@ const TEXT = Object.freeze({
     Object.freeze({ look: "fill-allow",         name: "Bright green",   meaning: "allowed by your rule — it overrules the level" }),
     Object.freeze({ look: "lvl-none",           name: "No colour",      meaning: "the level does not decide — allowed" }),
     Object.freeze({ look: "temp",               name: "Dashed outline", meaning: "temporary rule (not saved yet)" }),
-    Object.freeze({ look: "ext-blocked",        name: "Yellow name",    meaning: "another extension (for example uBD) blocked some of its requests" })
+    Object.freeze({ look: "ext-blocked",        name: "Yellow name",    meaning: "another extension blocked some of its requests" })
   ]),
   SAFER_TITLE: (n) => `Safer regions — ${n} TLDs`,
   ZONE_IN: "IN SAFER REGIONS", ZONE_OUT: "OUTSIDE SAFER REGIONS",

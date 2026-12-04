@@ -54,7 +54,7 @@ Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → th
   drops them; a browser restart drops them too.
 - **Matrix clicks count at every level** and beat the level and the built-in whitelist.
 - **Recorder always on** (uMatrix way), so the grid is filled when the popup opens. It lists every request the
-  page tries, blocked or not. A **yellow domain name** = another extension (e.g. uBD) blocked some of its requests
+  page tries, blocked or not. A **yellow domain name** = another extension blocked some of its requests
   that 3D Matrix allows (a legend line under the matrix says so while one is shown).
 - **Cell look — one colour per cell** (1.0.4, like uMatrix): strong green / red = your rule decides (on the cell,
   its row, column or a parent domain; a domain name or header is strong when you set a rule on it); soft green /

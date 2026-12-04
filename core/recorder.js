@@ -1,7 +1,7 @@
 // ── core/recorder.js ──────────────────────────────────────────────────────────
 // Always-on recorder (uMatrix way): which hosts each tab contacted, per matrix column, so the popup's grid is
 // filled the moment it opens. Records every sub-resource request, blocked or not, and separately how many failed
-// as "blocked by client" (by ANY extension — 3D Matrix or another, e.g. uBD; the view model tells them apart).
+// as "blocked by client" (by ANY extension — 3D Matrix or another; the view model tells them apart).
 // The popup model leaves the page's own (first-party) hosts out when it reads.
 //
 // Public interface:
