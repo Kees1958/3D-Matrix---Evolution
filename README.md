@@ -1,4 +1,4 @@
-# 3D Matrix Evolution (1.0.12, prototype)
+# 3D Matrix Evolution (1.0.15, prototype)
 
 Third-party firewall in three dimensions — **level × site × request type**. Evolved from 3P Matrix Lite - test
 6.1.0 (3P Matrix 5.2.0's levels and locks + a uMatrix-style matrix). Chrome 155 or later; no backward-compatibility
