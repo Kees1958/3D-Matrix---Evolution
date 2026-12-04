@@ -15,11 +15,15 @@
   --bar-ctl-radius: 5px;
   --bar-site-font: 13px;                      /* the site name in the matrix bar — owner 2026-12-04: larger, bold (= header site) */
   --popup-w: 800px;                           /* Chrome's maximum popup width */
+  --scrollbar-w: 16px;                        /* room kept for the popup's vertical scrollbar (scrollbar-gutter) */
   --table-max-h: 330px;
   --col-w: 62px; --host-w: 256px; --cell-h: 26px; --tick-h: 62px;
   --info-dot: 13px;                 /* the info line's small "i" (as Safe Surfing Sentinel) */
 }
-body { width: var(--popup-w); }
+/* Owner 2026-12-04: no horizontal scrollbar — when the popup grows taller than Chrome allows, its vertical scrollbar
+   takes room; the content is made that much narrower, and the room is always reserved (no jump when it appears). */
+html { scrollbar-gutter: stable; overflow-x: hidden; }
+body { width: calc(var(--popup-w) - var(--scrollbar-w)); }
 
 /* Header: brand · site + its lock · theme + startup */
 .hdr { display: flex; align-items: center; gap: 12px; padding: 8px var(--pad); border-bottom: 1px solid var(--border); }
@@ -60,7 +64,6 @@ body { width: var(--popup-w); }
 
 /* Safer regions (level 2) */
 .safer-regions { padding: 0 var(--pad) 6px; border-bottom: 1px solid var(--border); }
-.safe-hint { margin-left: 8px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); }   /* owner 2026-12-04 */
 .safe-toggle { width: 100%; background: none; border: none; color: var(--title); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; height: 28px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
 .safe-body { display: flex; flex-direction: column; gap: 6px; }
 .add-row { display: flex; gap: 6px; }

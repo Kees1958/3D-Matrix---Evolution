@@ -1,5 +1,11 @@
 # Changelog — 3D Matrix Evolution
 
+## Next version (not zipped yet)
+- **Safer regions: a hover text instead of the text behind the title** (owner 2026-12-04, too little room): "Click to
+  show the whitelisted Top Level Domains" ("… hide …" when open).
+- **No horizontal scrollbar in the popup** any more: room is kept for the vertical scrollbar that appears when the
+  popup is taller than Chrome allows (e.g. with the colour explanation open).
+
 ## 1.0.14 (prototype, zipped 2026-12-04)
 - **Never runs with an old service worker** (owner 2026-12-04): the popup and My rules compare the manifest version on disk with the
   version the service worker started with, and reloads the extension when they differ (`ui/stale-worker.js`). That
