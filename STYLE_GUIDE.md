@@ -102,6 +102,7 @@ every zipped release on GitHub `main`, unreleased work on the `next-version` bra
 
 - The family rules and the full programming manual of every Kees1958 extension live in
   [Shared_Extension_Utilities/principles](https://github.com/Kees1958/Shared_Extension_Utilities/tree/main/principles):
-  `FAMILY_RULES.md` (read first; it wins where a manual differs) and `Xplainer_Programming_principles_audit.md`.
+  `FAMILY_RULES.md` (read first; it wins where a manual differs) and `PROGRAMMING_PRINCIPLES.md` (the one full
+  manual for every extension, merged 2026-12-04).
   This file keeps only 3D Matrix's own style rules.
 - Data lists are copied, never built or edited here (`tools/sync-shared-lists.mjs`, map `tools/shared-lists.json`).
