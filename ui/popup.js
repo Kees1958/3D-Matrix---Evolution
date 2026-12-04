@@ -72,7 +72,20 @@ const TEXT = Object.freeze({
   COLUMN_TARGET: (title) => `${title.toLowerCase()} from every third party`,
   FOLD_OPEN: "Show subdomains", FOLD_CLOSE: "Hide subdomains",
   BLOCKED_ELSEWHERE: "Yellow: another extension (for example uBD or another filter-list blocker) blocked some of these requests. 3D Matrix allows them. The cell colours show only what 3D Matrix decides.",
-  LEGEND_EXTERNAL: "Yellow name: another extension (for example uBD) blocked some of its requests that 3D Matrix allows. The cell colours show only what 3D Matrix decides.",
+  // Owner 2026-12-04: the info line under the matrix and what its hover explains — two aligned columns: a sample of
+  // the look (the same classes the matrix uses, so the colours always match the theme) with its name · the meaning.
+  // Corrected from the owner's draft: "your rule" (a click or My rules) instead of "user click"; the temporary mark is
+  // a dashed outline; grey and the yellow name added (they are on screen too).
+  LEGEND_INFO: "Click to show what the colours mean",
+  LEGEND_ROWS: Object.freeze([
+    Object.freeze({ look: "lvl-block",          name: "Faded red",      meaning: "blocked by the rules of this level (or by a protection)" }),
+    Object.freeze({ look: "lvl-allow",          name: "Faded green",    meaning: "allowed by the rules of this level" }),
+    Object.freeze({ look: "fill-block",         name: "Bright red",     meaning: "blocked by your rule — it overrules the level" }),
+    Object.freeze({ look: "fill-allow",         name: "Bright green",   meaning: "allowed by your rule — it overrules the level" }),
+    Object.freeze({ look: "lvl-none",           name: "No colour",      meaning: "the level does not decide — allowed" }),
+    Object.freeze({ look: "temp",               name: "Dashed outline", meaning: "temporary rule (not saved yet)" }),
+    Object.freeze({ look: "ext-blocked",        name: "Yellow name",    meaning: "another extension (for example uBD) blocked some of its requests" })
+  ]),
   SAFER_TITLE: (n) => `Safer regions — ${n} TLDs`,
   ZONE_IN: "IN SAFER REGIONS", ZONE_OUT: "OUTSIDE SAFER REGIONS",
   // Theme icons: following the system / fixed and selected (click again = follow) / the other one
@@ -101,6 +114,7 @@ let busy = false;              // guard: one request at a time
 let refreshTimer = null;
 let darkQuery = null;          // matchMedia(PREFERS_DARK_QUERY) — Auto follows it; listener released on pagehide
 const unfolded = new Set();    // domains whose subdomains are shown (default: folded)
+let legendOpen = false;        // owner 2026-12-04: the colour explanation, opened by a click (never remembered)
 
 const $ = (id) => document.getElementById(id);
 function el(tag, cls, text) {
@@ -382,9 +396,15 @@ function renderMatrix(m) {
   }
   $("mxBody").replaceChildren(...rows);
   $("mxEmpty").hidden = rows.length > 0;
-  // Legend line: only while a yellow (blocked-by-another-extension) name exists — a subdomain counts via its domain row
-  $("mxLegendText").textContent = TEXT.LEGEND_EXTERNAL;
-  $("mxLegend").hidden = !m.matrix.rows.some((r) => r.blockedElsewhere);
+  // Info line (owner 2026-12-04): always shown with the matrix; its hover explains the cell colours
+  $("mxLegendText").textContent = TEXT.LEGEND_INFO;
+  $("mxLegendBtn").setAttribute("aria-expanded", String(legendOpen));
+  $("mxLegendTip").hidden = !legendOpen;
+  $("mxLegendRows").replaceChildren(...TEXT.LEGEND_ROWS.flatMap((r) => {
+    const dt = el("dt");
+    dt.append(el("span", `legend-swatch ${r.look}`), document.createTextNode(r.name));
+    return [dt, el("dd", "", r.meaning)];
+  }));
 }
 
 function render() {
@@ -455,6 +475,7 @@ function wire() {
   $("saveBtn").addEventListener("click", () => act(MSG.MATRIX_SAVE, { scope: model && model.site }));
   $("revertBtn").addEventListener("click", () => act(MSG.MATRIX_REVERT, { scope: model && model.site }));
   $("rulesBtn").addEventListener("click", () => openRulesWindow().then(() => window.close()).catch((e) => showError($("popupStatus"), e, "My rules")));
+  $("mxLegendBtn").addEventListener("click", () => { legendOpen = !legendOpen; render(); });
   $("reloadBtn").addEventListener("click", () => { if (tab) chrome.tabs.reload(tab.id).catch(() => { /* tab closed */ }); });
 }
 

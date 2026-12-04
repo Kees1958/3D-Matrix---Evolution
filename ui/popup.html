@@ -78,7 +78,15 @@
     </table>
     <p id="mxEmpty" class="mx-empty" hidden>No third-party requests on this page yet — they appear here as the page loads.</p>
   </div>
-  <p id="mxLegend" class="mx-legend" hidden><span class="swatch-external" aria-hidden="true"></span><span id="mxLegendText"></span></p>
+  <!-- Owner 2026-12-04: one info line under the matrix; a click opens (and a second click closes) what the cell looks
+       mean, in two aligned columns below it (ui/popup.js TEXT.LEGEND_ROWS) — like Safe Surfing Sentinel's "Click to show
+       what protections are active", with the same small "i". Closed whenever the popup opens. -->
+  <div id="mxLegend" class="mx-legend">
+    <button id="mxLegendBtn" type="button" class="info-line" aria-expanded="false" aria-controls="mxLegendTip">
+      <span id="mxLegendText"></span><span class="info-dot" aria-hidden="true">i</span>
+    </button>
+    <div id="mxLegendTip" class="legend-tip" hidden><dl id="mxLegendRows" class="legend-grid"></dl></div>
+  </div>
 </section>
 
 <p id="popupStatus" class="status-line popup-status" role="status" hidden></p>

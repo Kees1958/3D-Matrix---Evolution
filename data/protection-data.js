@@ -44,39 +44,14 @@ export const NON_STANDARD_PORT_REGEX = "^[a-z]+://[^/:]+:(?:" + [
 ].join("|") + ")(?:[/?#]|$)";
 
 // ── Local network ────────────────────────────────────────────────────────────
-// Loopback (127/8, ::1, localhost) is deliberately NOT a local-network target, so local helper apps (password-manager
-// bridges, dev servers) keep working — but a raw 127.x address is still a raw IP (blockSuspicious3p).
-export const LOCAL_NETWORK_NAME_DOMAINS = Object.freeze(["local", "lan", "internal", "home.arpa"]);
-export const LOCAL_NETWORK_INITIATOR_EXEMPT = Object.freeze([...LOCAL_NETWORK_NAME_DOMAINS, "localhost", "127.0.0.1"]);
-const OCTET = "(?:\\.[0-9]+)";
-const LOCAL_IPV4_RANGES = Object.freeze([
-  { restOctets: 3, prefixes: ["10"] },                                    // 10.0.0.0/8
-  { restOctets: 2, prefixes: [
-    "192\\.168",                                                          // 192.168.0.0/16
-    "172\\.(?:1[6-9]|2[0-9]|3[01])",                                      // 172.16.0.0/12
-    "169\\.254",                                                          // link-local
-    "100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])"                      // carrier-grade NAT
-  ] }
-]);
-const IPV4_MAPPED_PRIVATE_HEX_GROUPS = Object.freeze(["a[0-9a-f][0-9a-f]", "c0a8", "ac1[0-9a-f]", "a9fe", "64[4-7][0-9a-f]"]);
-const LOCAL_IPV6_FRAGMENTS = Object.freeze([`::ffff:(?:${IPV4_MAPPED_PRIVATE_HEX_GROUPS.join("|")}):[0-9a-f]+`]);
-const URL_HEAD = "^[a-z][a-z0-9+.-]*://(?:[^/?#@]*@)?";
-const URL_TAIL = "(?::[0-9]+)?(?:[/?#]|$)";
-// Two rules, because one combined regex exceeds Chrome's RE2 memory limit.
-export function buildLocalNetworkIpv4Regex() {
-  const parts = LOCAL_IPV4_RANGES.map((r) => `(?:${r.prefixes.join("|")})${OCTET}{${r.restOctets}}`);
-  return `${URL_HEAD}(?:${parts.join("|")})${URL_TAIL}`;
-}
-export function buildLocalNetworkIpv6Regex() {
-  return `${URL_HEAD}\\[(?:${LOCAL_IPV6_FRAGMENTS.join("|")})\\]${URL_TAIL}`;
-}
+// Shared (2026-12-04): the local-network names, exempt pages and private-address regexes come from the shared
+// data/network-data.js (Shared_Extension_Utilities — copied by tools/sync-shared-lists.mjs, never edited here).
+// Loopback (127/8, ::1, localhost) is deliberately NOT a local-network target, so local helper apps keep working —
+// but a raw 127.x address is still a raw IP. Two regex rules, because one combined regex exceeds Chrome's RE2 limit.
+export { LOCAL_NETWORK_NAME_DOMAINS, LOCAL_NETWORK_INITIATOR_EXEMPT, buildLocalNetworkIpv4Regex, buildLocalNetworkIpv6Regex }
+  from "./network-data.js";
 
 // ── Messaging-bot exfiltration channels ──────────────────────────────────────
-// Almost never called from a web page legitimately: a bot token or webhook URL in page code is readable by anyone, so
-// real integrations call them from a server. Per channel: requestDomains (host or any subdomain), urlFilter (DNR
-// syntax: plain substring, * and a leading |), ownDomains (the service's own pages, exempt).
-export const MESSAGING_BOT_CHANNELS = Object.freeze([
-  { id: "telegramBot",    requestDomains: ["api.telegram.org"], urlFilter: "api.telegram.org/bot", ownDomains: ["telegram.org", "t.me"] },
-  { id: "discordWebhook", requestDomains: ["discord.com", "discordapp.com"], urlFilter: "/api/*webhooks/", ownDomains: ["discord.com", "discordapp.com"] },
-  { id: "slackWebhook",   requestDomains: ["hooks.slack.com"], urlFilter: "hooks.slack.com/services/", ownDomains: ["slack.com"] }
-].map((c) => Object.freeze({ ...c, requestDomains: Object.freeze(c.requestDomains), ownDomains: Object.freeze(c.ownDomains) })));
+// Shared (2026-12-04): the one table in data/messaging-bot-channels.js (Shared_Extension_Utilities — copied, never
+// edited here). Per channel: id, label, requestDomains (host or any subdomain), urlFilter (DNR syntax), ownDomains.
+export { MESSAGING_BOT_CHANNELS } from "./messaging-bot-channels.js";
