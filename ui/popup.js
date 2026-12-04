@@ -100,9 +100,9 @@ const TEXT = Object.freeze({
     Object.freeze({ look: "ext-blocked",        name: "Yellow name",    meaning: "another extension blocked some of its requests" })
   ]),
   SAFER_TITLE: (n) => `Safer regions — ${n} TLDs`,
-  // Hover over the whole safer-regions line (owner 2026-12-04): the arrow sits far to the right
-  SAFER_HOVER: Object.freeze({ CLOSED: "Click to show the current list of allowed top-level domains (TLDs)",
-                               OPEN: "Click to hide the list of allowed top-level domains (TLDs)" }),
+  // Owner 2026-12-04: right behind "Safer regions — N TLDs" (the arrow sits far to the right), no hover text
+  SAFER_HINT: Object.freeze({ CLOSED: "(click to show whitelisted Top Level Domains)",
+                              OPEN: "(click to hide whitelisted Top Level Domains)" }),
   ZONE_IN: "IN SAFER REGIONS", ZONE_OUT: "OUTSIDE SAFER REGIONS",
   // Theme icons: following the system / fixed and selected (click again = follow) / the other one
   THEME_TITLE_FOLLOWING: (t) => `${THEME_LABEL[t]}: follows your system. Click to always use ${THEME_LABEL[t]}`,
@@ -268,7 +268,7 @@ function renderTop(m) {
   $("safeTitle").textContent = TEXT.SAFER_TITLE(m.safeZone.tlds.length);
   $("safeArrow").textContent = safeOpen ? ARROW.UP : ARROW.DOWN;
   $("safeToggle").setAttribute("aria-expanded", String(safeOpen));
-  $("safeToggle").title = safeOpen ? TEXT.SAFER_HOVER.OPEN : TEXT.SAFER_HOVER.CLOSED;
+  $("safeHint").textContent = safeOpen ? TEXT.SAFER_HINT.OPEN : TEXT.SAFER_HINT.CLOSED;
   $("safeBody").hidden = !safeOpen;
   $("tldTags").replaceChildren(...m.safeZone.tlds.map((t) => {
     const tag = el("span", "tag", t);

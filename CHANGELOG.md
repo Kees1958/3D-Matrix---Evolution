@@ -4,8 +4,8 @@
 - **Never runs with an old service worker** (owner 2026-12-04): the popup and My rules compare the manifest version on disk with the
   version the service worker started with, and reloads the extension when they differ (`ui/stale-worker.js`). That
   happens when an unpacked folder is overwritten with a new version without pressing reload on chrome://extensions.
-- **Safer regions line has a hover text** (owner 2026-12-04): "Click to show the current list of allowed top-level
-  domains (TLDs)" ("… to hide …" when open) — the arrow sits far to the right.
+- **Safer regions line explains its click** (owner 2026-12-04): right behind "Safer regions — N TLDs" it says "(click to
+  show whitelisted Top Level Domains)" ("… to hide …" when open) — the arrow sits far to the right.
 - **3P is lit from the start** (owner 2026-12-04): the `1P | 3P` switch, the host column header and the empty-matrix
   text follow the popup's own choice, so 3P shows lit even before (or without) the service worker's answer.
 - **Yellow name texts shortened** (owner 2026-12-04): "another extension blocked some of these requests" — no example
