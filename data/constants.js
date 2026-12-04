@@ -48,11 +48,11 @@ export const ICON_DIR     = "icons";
 export const ICON_UI_SIZE = 32;                         // icon shown inside the popup (one of ICON_SIZES)
 
 // ── Request columns (matrix) ─────────────────────────────────────────────────
-// Column key → header rows (owner 2026-12-03: two rows, both bright, "StyleSheet / Font", "WebSocket / Transport", "Web / Bundle" — no column wider than COL_W), hover text and the Chrome resource types it covers (DNR and webRequest use the
+// Column key → header rows (owner 2026-12-03: two rows, both bright, "StyleSheet / Font", "WebSocket / Transport" — no column wider than COL_W), hover text and the Chrome resource types it covers (DNR and webRequest use the
 // same type names). Every type a 3P request can have belongs to exactly ONE column. main_frame is never a column.
 export const COLUMN = Object.freeze({
   IMAGE: "image", CSS: "css", SCRIPT: "script", FRAME: "frame",
-  XHR: "xhr", SOCKET: "socket", BUNDLE: "bundle", OTHER: "other"
+  XHR: "xhr", SOCKET: "socket", OTHER: "other"
 });
 export const COLUMNS = Object.freeze([
   Object.freeze({ key: COLUMN.IMAGE,  label: Object.freeze(["Image", "Media"]),            title: "Images, audio, video and plugin objects", types: Object.freeze(["image", "media", "object"]) }),
@@ -61,9 +61,12 @@ export const COLUMNS = Object.freeze([
   Object.freeze({ key: COLUMN.FRAME,  label: Object.freeze(["Frame"]),                     title: "Frames (embedded pages)",                 types: Object.freeze(["sub_frame"]) }),
   Object.freeze({ key: COLUMN.XHR,    label: Object.freeze(["XHR", "Fetch"]),              title: "XMLHttpRequest and fetch()",              types: Object.freeze(["xmlhttprequest"]) }),
   Object.freeze({ key: COLUMN.SOCKET, label: Object.freeze(["WebSocket", "Transport"]),    title: "WebSocket and WebTransport connections", types: Object.freeze(["websocket", "webtransport"]) }),
-  Object.freeze({ key: COLUMN.BUNDLE, label: Object.freeze(["Web", "Bundle"]),            title: "Web Bundles (bundled resources)",         types: Object.freeze(["webbundle"]) }),
-  Object.freeze({ key: COLUMN.OTHER,  label: Object.freeze(["Other"]),                     title: "Pings, CSP reports and other requests",   types: Object.freeze(["ping", "csp_report", "other"]) })
+  Object.freeze({ key: COLUMN.OTHER,  label: Object.freeze(["Other"]),                     title: "Pings, CSP reports, Web Bundles and other requests", types: Object.freeze(["ping", "csp_report", "webbundle", "other"]) })
 ]);
+// Owner 2026-12-04 (next version): no Web Bundle column. Web Bundles are always blocked by a protection (its own DNR
+// rule), so a column only cost width; their requests are counted under Other. A rule for them is refused (never
+// turned into an Other rule — that would cover far more than it says): these type names get RULE_TYPE_RETIRED.
+export const RETIRED_RULE_TYPES = Object.freeze(["bundle", "webbundle"]);
 export const COLUMN_KEYS = Object.freeze(COLUMNS.map((c) => c.key));
 export const COLUMN_BY_KEY = Object.freeze(Object.fromEntries(COLUMNS.map((c) => [c.key, c])));
 export const COLUMN_OF_TYPE = Object.freeze(Object.fromEntries(COLUMNS.flatMap((c) => c.types.map((t) => [t, c.key]))));
@@ -71,6 +74,16 @@ export const ALL_SUBRESOURCE_TYPES = Object.freeze(COLUMNS.flatMap((c) => c.type
 export const CODE_COLUMNS = Object.freeze([COLUMN.SCRIPT, COLUMN.FRAME]);      // third-party CODE (content mode 3P-code)
 export const CODE_RESOURCE_TYPES = Object.freeze(CODE_COLUMNS.flatMap((k) => COLUMN_BY_KEY[k].types));
 export const MAIN_FRAME_TYPE = "main_frame";
+
+// ── Matrix view (popup switch "1P | 3P", owner 2026-12-04, next version) ────
+// What the matrix lists: the page's third parties (default — every popup opens on it, never remembered) or its own
+// site's hosts (the registered domain and its subdomains). The levels never block first parties, so in the 1P view
+// only your rules (and a protection that covers first parties, such as Web Bundles) decide. A first-party rule:
+//   · counts for this site only (never Everywhere), for one host (never a column header) and one level (never ANY_LEVEL)
+//   · acts on every column, whatever the level's content mode (the mode is about third parties; it is hidden in 1P)
+export const MATRIX_VIEW = Object.freeze({ FIRST: "1p", THIRD: "3p" });
+export const MATRIX_VIEW_LABEL = Object.freeze({ [MATRIX_VIEW.FIRST]: "1P", [MATRIX_VIEW.THIRD]: "3P" });
+export const DEFAULT_MATRIX_VIEW = MATRIX_VIEW.THIRD;
 
 // ── Content mode (popup switch "3P-code | 3P-all", owner 2026-12-03) ───────
 // Set PER LEVEL: what that level and your matrix rules act on while a page is at that level.
@@ -127,7 +140,6 @@ export const RULE_TYPE_ALIASES = Object.freeze({
   sub_frame: COLUMN.FRAME,
   xmlhttprequest: COLUMN.XHR, fetch: COLUMN.XHR,
   websocket: COLUMN.SOCKET, webtransport: COLUMN.SOCKET,
-  webbundle: COLUMN.BUNDLE,
   ping: COLUMN.OTHER, csp_report: COLUMN.OTHER
 });
 // Status of a row in the rules spreadsheet (core/view-model.js rulesModel) — owner 2026-12-03: three states only.

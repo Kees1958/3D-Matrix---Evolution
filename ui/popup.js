@@ -11,7 +11,8 @@
 import { MSG } from "../data/message-types.js";
 import { LEVEL, LEVEL_MIN, LEVEL_MAX, ICON_DIR, ICON_UI_SIZE, COLUMNS, ANY_DEST, ANY_LEVEL, ANY_COLUMN,
          MATRIX_ACTION, SOURCE, POPUP_REFRESH_MS, SAFER_OPEN_DEFAULT, THEME, THEME_LABEL, THEME_SWITCH, PREFERS_DARK_QUERY,
-         CONTENT_MODE, CONTENT_MODE_LABEL, PROTECTION_LEVELS, WHITELIST_LEVELS, RULES_PAGE, RULES_WINDOW } from "../data/constants.js";
+         CONTENT_MODE, CONTENT_MODE_LABEL, PROTECTION_LEVELS, WHITELIST_LEVELS, RULES_PAGE, RULES_WINDOW,
+         MATRIX_VIEW, MATRIX_VIEW_LABEL, DEFAULT_MATRIX_VIEW } from "../data/constants.js";
 import { PROTECTIONS, PROTECTION_BY_KEY } from "../data/protections.js";
 import { showError, releaseStatus } from "./status-line.js";
 import { applyTheme, applyCachedTheme } from "./theme.js";
@@ -40,7 +41,15 @@ const TEXT = Object.freeze({
     ...(locked ? ["", "This site is locked. To change its level, unlock it (padlock)."] : [])].join("\n"),
   LOCKED: (lvl) => `Locked to level ${lvl} — click to unlock`,
   UNLOCKED: (lvl) => `Lock level ${lvl} for this site`,
-  HOST_HEADER: "Third parties",
+  HOST_HEADER: Object.freeze({ [MATRIX_VIEW.THIRD]: "Third parties", [MATRIX_VIEW.FIRST]: "This site" }),
+  // 1P | 3P switch (owner 2026-12-04): what the matrix lists
+  VIEW_TITLE: Object.freeze({
+    [MATRIX_VIEW.FIRST]: (site) => `Show the hosts of ${site} itself (first party). The levels never block them; only your rules for this site and level do.`,
+    [MATRIX_VIEW.THIRD]: () => "Show the third parties (other sites) this page contacts"
+  }),
+  EMPTY: Object.freeze({ [MATRIX_VIEW.THIRD]: "No third-party requests on this page yet — they appear here as the page loads.",
+                         [MATRIX_VIEW.FIRST]: "No requests to this site's own hosts yet — they appear here as the page loads." }),
+  FIRST_PARTY_HEADER: (title) => `${title}: a rule for every host of this site is not possible. Click a host's cell or name.`,
   SAVE: (n) => `🔒 Save${n ? ` (${n})` : ""}`,
   SAVE_TITLE: (site) => `Make the temporary changes for ${site} permanent`,
   REVERT_TITLE: (site) => `Drop the temporary changes for ${site}`,
@@ -64,7 +73,7 @@ const TEXT = Object.freeze({
     [SOURCE.WHITELIST]: () => "built-in whitelist",
     [SOURCE.CDN]: () => `“cdn” host (level ${LEVEL.HIGH})`,
     [SOURCE.LEVEL]: (m) => `level ${m.level} (${m.levelInfo[m.level - LEVEL_MIN].short})`,
-    [SOURCE.DEFAULT]: () => "the level does not block it"
+    [SOURCE.DEFAULT]: (m) => (m.matrix && m.matrix.view === MATRIX_VIEW.FIRST ? "first party: the levels do not block it" : "the level does not block it")
   }),
   TEMP: " · temporary",
   LEVEL_SAYS: (m, level) => `Level ${m.level} alone: ${level ? TEXT.ACTION[level] : "does not decide (allowed)"}`,
@@ -116,6 +125,7 @@ let refreshTimer = null;
 let darkQuery = null;          // matchMedia(PREFERS_DARK_QUERY) — Auto follows it; listener released on pagehide
 const unfolded = new Set();    // domains whose subdomains are shown (default: folded)
 let legendOpen = false;        // owner 2026-12-04: the colour explanation, opened by a click (never remembered)
+let matrixView = DEFAULT_MATRIX_VIEW;   // owner 2026-12-04: 1P | 3P switch — every popup opens on 3P (never remembered)
 
 const $ = (id) => document.getElementById(id);
 function el(tag, cls, text) {
@@ -126,7 +136,7 @@ function el(tag, cls, text) {
 }
 
 function send(type, extra = {}) {
-  return chrome.runtime.sendMessage({ type, tabId: tab && tab.id, url: tab && tab.url, ...extra })
+  return chrome.runtime.sendMessage({ type, tabId: tab && tab.id, url: tab && tab.url, view: matrixView, ...extra })
     .then((res) => { if (!res || !res.ok) throw new Error((res && res.error) || "no response"); return res.data; });
 }
 
@@ -307,7 +317,7 @@ function cellTitle(m, col, host, c) {
 
 function headRow() {
   const tr = el("tr");
-  tr.append(el("th", "host-col", TEXT.HOST_HEADER));
+  tr.append(el("th", "host-col", TEXT.HOST_HEADER[model.matrix.view]));
   for (const col of COLUMNS) {
     const th = el("th");
     const lbl = el("span", "lbl");
@@ -315,6 +325,11 @@ function headRow() {
     if (col.label[1]) lbl.append(el("br"), el("span", "", col.label[1]));          // two header rows, same ink
     if (!model.matrix.inForce[col.key]) {                                            // left out by 3P-code, or level 1
       th.classList.add("off"); th.title = model.matrix.rulesOn ? TEXT.OFF_COLUMN(col.title, model.level) : TEXT.LEVEL_OFF_CELL;
+      th.append(lbl); tr.append(th);
+      continue;
+    }
+    if (!model.matrix.columnRules) {                                                // 1P: no rule for every host of the site
+      th.title = TEXT.FIRST_PARTY_HEADER(col.title);
       th.append(lbl); tr.append(th);
       continue;
     }
@@ -376,8 +391,13 @@ function renderMatrix(m) {
     b.setAttribute("aria-pressed", String(b.dataset.mode === m.contentMode));
     b.title = TEXT.MODE_TITLE[b.dataset.mode](m.level);
   }
+  for (const b of $("viewSwitch").children) {
+    b.setAttribute("aria-pressed", String(b.dataset.view === m.matrix.view));
+    b.title = TEXT.VIEW_TITLE[b.dataset.view](m.site);
+  }
   const lvl = m.matrix.clickLevel.site;
-  $("modeSwitch").hidden = !m.matrix.rulesOn;                                        // level 1: nothing to act on
+  // level 1: nothing to act on · 1P: the content mode is about third parties only (first-party rules act on every column)
+  $("modeSwitch").hidden = !m.matrix.rulesOn || m.matrix.view === MATRIX_VIEW.FIRST;
   $("clickWhere").textContent = m.matrix.rulesOn ? TEXT.CLICK_WHERE(m.site, lvl) : TEXT.CLICK_WHERE_OFF;
   $("clickWhere").title = m.matrix.rulesOn ? TEXT.CLICK_WHERE_TITLE(m.site, lvl) : TEXT.LEVEL_OFF_CELL;
   const temp = m.matrix.tempCount.site;
@@ -396,6 +416,7 @@ function renderMatrix(m) {
     if (unfolded.has(row.host)) for (const ch of row.children) rows.push(hostRow(m, ch, true));
   }
   $("mxBody").replaceChildren(...rows);
+  $("mxEmpty").textContent = TEXT.EMPTY[m.matrix.view];
   $("mxEmpty").hidden = rows.length > 0;
   // Info line (owner 2026-12-04): always shown with the matrix; its hover explains the cell colours
   $("mxLegendText").textContent = TEXT.LEGEND_INFO;
@@ -465,6 +486,14 @@ function wire() {
   $("tldAdd").addEventListener("click", addTld);
   $("tldInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addTld(); });
   $("tldDefault").addEventListener("click", () => act(MSG.SET_SAFE_ZONE, { restoreDefault: true }));
+  // Matrix view: "1P | 3P" (owner 2026-12-04) — what the matrix lists; changes nothing in the rules, so no page reload
+  $("viewSwitch").replaceChildren(...[MATRIX_VIEW.FIRST, MATRIX_VIEW.THIRD].map((view) => {
+    const b = el("button", "seg-btn", MATRIX_VIEW_LABEL[view]);
+    b.type = "button";
+    b.dataset.view = view;
+    b.addEventListener("click", () => { if (busy || view === matrixView) return; matrixView = view; act(MSG.GET_POPUP); });
+    return b;
+  }));
   // Content mode: "3P-code | 3P-all" (owner 2026-12-03) — what your rules act on; Chrome's rules follow at once.
   $("modeSwitch").replaceChildren(...[CONTENT_MODE.CODE, CONTENT_MODE.ALL].map((mode) => {
     const b = el("button", "seg-btn", CONTENT_MODE_LABEL[mode]);

@@ -27,6 +27,8 @@
 //   level 2–5     → only on the pages that have that level now (pagesAtLevels); ANY_LEVEL: every page at levels 2–5
 //                   (RULE_LEVELS — level 1 is Off: no matrix rule, and one allowAllRequests per level-1 group,
 //                   allowAllRules() below, ported from 3P Matrix)
+//   first party   → (owner 2026-12-04) a site rule for one of the site's own hosts: requestDomains [dest] + topDomains
+//                   [site], every column's types whatever the content mode; always one level (never ANY_LEVEL)
 //   resourceTypes → the column's types as the page level's content mode allows. A rule that counts at several
 //                   levels (ANY_LEVEL) becomes one DNR rule per mode, each for the pages at the levels with that
 //                   mode; a rule on a column the mode leaves out is not given to Chrome for those pages
@@ -37,7 +39,7 @@ import { LEVEL, RULE_LEVELS, PRIORITY, MATRIX_ACTION, LEVEL_GROUP_STRIDE, LEVEL_
          SCOPE_GLOBAL, ANY_LEVEL, SAFER_REGIONS_LEVELS, WHITELIST_LEVELS, CDN_EXEMPT_LEVELS, LEVEL_BLOCK_LEVELS,
          CDN_HOST_REGEX, CDN_URL_FILTER_FALLBACK } from "../data/constants.js";
 import { levelGroups, GROUP_KIND, effectiveLevel } from "./policy.js";
-import { effectiveRules } from "./matrix-model.js";
+import { effectiveRules, isFirstPartyRule } from "./matrix-model.js";
 import { BUILTIN_BOTH, BUILTIN_SCRIPT_ONLY, BUILTIN_FRAME_ONLY } from "../data/builtin-domains.js";
 import { registeredDomain, hostDepth } from "../util/domain.js";
 import { ruleResourceTypes, typesWithout, modeOfLevel } from "./content-mode.js";
@@ -131,9 +133,11 @@ function pagesAtLevels(scope, levels, state) {
 // rule's column out or no page is at those levels.
 function placementsOf(r, state) {
   const levels = (r.level === ANY_LEVEL ? RULE_LEVELS : [r.level]).filter((l) => RULE_LEVELS.includes(l));   // never level 1
+  // A first-party rule acts on every column whatever the content mode (owner 2026-12-04): CONTENT_MODE.ALL for it
+  const modeOf = (l) => (isFirstPartyRule(r) ? CONTENT_MODE.ALL : modeOfLevel(state, l));
   const out = [];
   for (const mode of Object.values(CONTENT_MODE)) {
-    const atMode = levels.filter((l) => modeOfLevel(state, l) === mode);
+    const atMode = levels.filter((l) => modeOf(l) === mode);
     const types = atMode.length ? ruleResourceTypes(mode, r.column) : null;
     const pages = types ? pagesAtLevels(r.scope, atMode, state) : null;
     if (pages) out.push({ types, pages });

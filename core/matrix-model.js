@@ -8,6 +8,7 @@
 //
 // Public interface:
 //   ruleKey(r)                         — "level|scope|dest|column" (identity of a rule)
+//   isFirstPartyRule(r)                — a rule for a host of its own site (needs one level, never ANY_LEVEL)
 //   targetKey(r)                       — "scope|dest|column" (the cell a rule is about, any level)
 //   normalizeRule(r) / normalizeRules(list)   — validated copies (bad entries dropped, capped)
 //   normalizeEdits(list)               — same for edits (action may be null)
@@ -26,7 +27,7 @@
 
 import { SCOPE_GLOBAL, ANY_DEST, ANY_COLUMN, ANY_LEVEL, COLUMN_KEYS, MATRIX_ACTION, MATRIX_RULES_MAX,
          RULE_LEVELS } from "../data/constants.js";
-import { isValidHost } from "../util/domain.js";
+import { isValidHost, registeredDomain } from "../util/domain.js";
 
 const ACTIONS = new Set(Object.values(MATRIX_ACTION));
 const COLUMNS_OK = new Set([...COLUMN_KEYS, ANY_COLUMN]);
@@ -35,13 +36,19 @@ const KEY_SEP = "|";
 export function targetKey(r) { return [r.scope, r.dest, r.column].join(KEY_SEP); }
 export function ruleKey(r) { return [r.level, targetKey(r)].join(KEY_SEP); }
 export function isRuleLevel(v) { return v === ANY_LEVEL || RULE_LEVELS.includes(v); }   // never level 1 (Off)
+// A first-party rule (owner 2026-12-04): for one host of the rule's OWN site. Only ever this site, one host and one level
+// (data/constants.js "Matrix view"); a global rule never touches a site's own hosts, so it is never first party.
+export function isFirstPartyRule(r) {
+  return !!r && r.scope !== SCOPE_GLOBAL && r.dest !== ANY_DEST && registeredDomain(r.dest) === r.scope;
+}
 
 function validTarget(r) {
   if (!r || typeof r !== "object") return false;
   const scopeOk = r.scope === SCOPE_GLOBAL || isValidHost(r.scope);
   const destOk = r.dest === ANY_DEST || isValidHost(r.dest);
   const columnOk = COLUMNS_OK.has(r.column);
-  return isRuleLevel(r.level) && scopeOk && destOk && columnOk && !(r.dest === ANY_DEST && r.column === ANY_COLUMN);
+  return isRuleLevel(r.level) && scopeOk && destOk && columnOk && !(r.dest === ANY_DEST && r.column === ANY_COLUMN)
+    && !(isFirstPartyRule(r) && r.level === ANY_LEVEL);                     // first party: one level only
 }
 
 export function normalizeRule(r) {

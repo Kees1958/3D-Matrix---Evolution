@@ -15,16 +15,16 @@ import { LEVEL, LEVEL_MIN, LEVEL_MAX, COLUMNS, COLUMN, SCOPE_GLOBAL, ANY_DEST, A
          CDN_HOST_MARKER, CONTENT_MODE, DEFAULT_CONTENT_MODES } from "../data/constants.js";
 import { modeOfLevel } from "../core/content-mode.js";
 import { clickEdit, saveScope, revertScope, effectiveRules, tempCount, editsToReach, saveAll, normalizeRule } from "../core/matrix-model.js";
-import { parseRules, formatRules, cleanRules, PARSE_ERROR } from "../core/rule-text.js";
+import { parseRules, formatRules, cleanRules, cleanRule, PARSE_ERROR } from "../core/rule-text.js";
 import { effectiveLevel } from "../core/policy.js";
-import { RULE_COMMENT, RULE_TYPE_ALIASES } from "../data/constants.js";
+import { RULE_COMMENT, RULE_TYPE_ALIASES, RETIRED_RULE_TYPES, COLUMN_OF_TYPE } from "../data/constants.js";
 import { decide, indexRules } from "../core/matrix-decide.js";
 import { buildDynamicRules, buildSessionRules } from "../core/rule-builder.js";
 import { registeredDomain } from "../util/domain.js";
 import { BUILTIN_BOTH } from "../data/builtin-domains.js";
 import { SPAM_TLDS } from "../data/spam-tlds.js";
 import { PROTECTION_KEY } from "../data/protections.js";
-import { USUAL_PORTS, NON_STANDARD_PORT_REGEX, MESSAGING_BOT_CHANNELS, EXFIL_METHODS } from "../data/protection-data.js";
+import { USUAL_PORTS, NON_STANDARD_PORT_REGEX, MESSAGING_BOT_CHANNELS, EXFIL_METHODS, RT_WEB_BUNDLE } from "../data/protection-data.js";
 import { requestProtection, cellProtection, buildProtectionRules } from "../core/protection-rules.js";
 import { PROTECTION_RULE_ID } from "../data/protections.js";
 import { SCAM_HOST_DOMAINS } from "../data/scam-host-list.js";
@@ -179,6 +179,10 @@ function scenarioRules(site) {
   ];
 }
 
+// Request types a protection blocks by TYPE alone (next version: Web Bundles, no column of their own — counted under
+// Other). A cell shows one decision for all its types, so these are checked on the DNR rule itself (part 3).
+const TYPE_ONLY_PROTECTED = Object.freeze([...RT_WEB_BUNDLE]);
+
 function compare(label, state, edits, rulesInChrome) {
   for (const page of [PAGE, OTHER_PAGE, TRACKER_PAGE]) {
     const pageSite = registeredDomain(page);
@@ -186,6 +190,7 @@ function compare(label, state, edits, rulesInChrome) {
     const ctx = { index: indexRules(effectiveRules(state.matrixRules, edits), level), pageSite, level, safeTlds: state.safeZone.tlds,
                   contentMode: modeOfLevel(state, level) };
     for (const host of HOSTS) for (const col of COLUMNS) for (const type of col.types) {
+      if (TYPE_ONLY_PROTECTED.includes(type)) continue;   // shares a cell with other types; its own DNR test is in part 3
       const want = dnrOutcome(rulesInChrome, { host, top: page, type });
       eq(`${label} L${state.level} page=${page}(L${level}) ${host} ${type}`, decide(ctx, host, col.key).action, want);
     }
@@ -297,14 +302,20 @@ eq("3P-all at level 3: a cdn host's images are allowed", decide(bare(LEVEL.HIGH,
     eq(`L${level}: abused-TLD script blocked`, decide(bare(level), ABUSED_HOST, COLUMN.SCRIPT).action, BLOCK);
     eq(`L${level}: abused-TLD WebSocket blocked`, decide(bare(level), ABUSED_HOST, COLUMN.SOCKET).action, BLOCK);
     eq(`L${level}: raw IP blocked`, decide(bare(level), RAW_IP_HOST, COLUMN.IMAGE).action, BLOCK);
-    eq(`L${level}: whitelist exempt from the Web Bundle protection = ${WHITELIST_LEVELS.includes(level)}`,
-       cellProtection(bare(level), WHITELIST_HOST, COLUMN.BUNDLE), WHITELIST_LEVELS.includes(level) ? null : PROTECTION_KEY.WEB_BUNDLES);
   }
   // absolute (owner 2026-12-04): the whitelist exempts from the protections at Mild and Smart, never at High or Strict
+  // next version (no Web Bundle column): checked on the DNR rule itself — every Web Bundle (first party too), the
+  // whitelist exempt at Mild and Smart only
   for (const [level, exempt] of [[LEVEL.MILD, true], [LEVEL.SMART, true], [LEVEL.HIGH, false], [LEVEL.STRICT, false]]) {
-    eq(`L${level}: whitelisted Web Bundle ${exempt ? "exempt" : "blocked"}`, cellProtection(bare(level), WHITELIST_HOST, COLUMN.BUNDLE),
-       exempt ? null : PROTECTION_KEY.WEB_BUNDLES);
+    const wb = buildProtectionRules(stateWith(level, [], {}, {}))
+      .find((r) => (r.id - PROTECTION_RULE_ID.WEB_BUNDLE) % PROTECTION_GROUP_STRIDE === 0 && (r.condition.resourceTypes || []).includes("webbundle"));
+    eq(`L${level}: Web Bundle rule on every site (not third-party only)`, !!wb && !wb.condition.domainType, true);
+    eq(`L${level}: whitelisted Web Bundle ${exempt ? "exempt" : "blocked"}`,
+       !!wb && (wb.condition.excludedRequestDomains || []).includes(WHITELIST_HOST), exempt);
   }
+  eq("columns: no Web Bundle column; Web Bundles are counted under Other", COLUMN_OF_TYPE.webbundle, COLUMN.OTHER);
+  eq("rules: a Web Bundle rule is refused, never turned into an Other rule",
+     RETIRED_RULE_TYPES.every((t) => cleanRule({ level: String(LEVEL.SMART), site: SITE, dest: TRACKER, type: t, action: BLOCK }).reason === PARSE_ERROR.RETIRED_TYPE), true);
   // 1.0.8: suspicious domains — scripts and frames at every protection level, whitelist rules as for the others
   for (const level of PROTECTION_LEVELS) {
     eq(`L${level}: suspicious-domain script blocked`, cellProtection(bare(level), SUSPICIOUS_HOST, COLUMN.SCRIPT), PROTECTION_KEY.SUSPICIOUS_CODE);
@@ -329,6 +340,29 @@ eq("3P-all at level 3: a cdn host's images are allowed", decide(bare(LEVEL.HIGH,
   eq("migration: rule levels (* stays)", m.matrixRules.map((r) => r.level).sort(), [LEVEL.STRICT, ANY_LEVEL].sort());
   eq("migration: content modes follow their level", [m.contentModes[LEVEL.SMART], m.contentModes[LEVEL.STRICT]], [CONTENT_MODE.ALL, CONTENT_MODE.CODE]);
   eq("no migration for the current schema", normalizeState({ ...old, schema: undefined }).level, v1Smart);
+}
+
+// ── 1P view (owner 2026-12-04, next version): first-party rules ─────────────
+{
+  const OWN = `static.${SITE}`;
+  const at = (level, action = BLOCK) => ({ level, scope: SITE, dest: OWN, column: COLUMN.IMAGE, action });
+  eq("1P rule: one level is valid", !!normalizeRule(at(LEVEL.SMART)), true);
+  eq("1P rule: every level (*) is not", normalizeRule(at(ANY_LEVEL)), null);
+  eq("1P rule: refused as text with its reason",
+     cleanRule({ level: ANY_LEVEL, site: SITE, dest: OWN, type: COLUMN.IMAGE, action: BLOCK }).reason, PARSE_ERROR.FIRST_PARTY_LEVEL);
+  eq("1P rule: a third-party rule for every level stays valid",
+     !!normalizeRule({ level: ANY_LEVEL, scope: SITE, dest: TRACKER, column: COLUMN.IMAGE, action: BLOCK }), true);
+  // the content mode leaves images to the level at Smart (3P-code) — a first-party rule acts on them anyway
+  const st = stateWith(LEVEL.SMART, [at(LEVEL.SMART)]);
+  const ctx = { index: indexRules(st.matrixRules, LEVEL.SMART), pageSite: SITE, level: LEVEL.SMART, safeTlds: st.safeZone.tlds,
+                contentMode: CONTENT_MODE.CODE };
+  eq("1P: the rule decides the image cell in 3P-code", decide(ctx, OWN, COLUMN.IMAGE).action, BLOCK);
+  eq("1P: without a rule the level never blocks a first party", decide({ ...ctx, index: new Map() }, OWN, COLUMN.SCRIPT).action, ALLOW);
+  const dnr = buildDynamicRules(st, OPTS).find((r) => (r.condition.requestDomains || []).includes(OWN));
+  eq("1P: Chrome gets the image types, this site only", !!dnr && dnr.condition.resourceTypes.includes("image") &&
+     JSON.stringify(dnr.condition.topDomains) === JSON.stringify([SITE]) && !dnr.condition.domainType, true);
+  eq("1P: not given to Chrome at another level", buildDynamicRules(stateWith(LEVEL.HIGH, [at(LEVEL.SMART)]), OPTS)
+     .some((r) => (r.condition.requestDomains || []).includes(OWN)), false);
 }
 
 console.log(failed ? `test-matrix: ${failed} FAILED` : "test-matrix: ALL PASS");

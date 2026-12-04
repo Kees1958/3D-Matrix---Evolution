@@ -17,6 +17,15 @@
   fe80::/10 link-local), so pages could reach those addresses. They are blocked now, as in 3P Matrix and SSS.
 - **Protections hover: the built-in whitelist is the last bullet** (owner 2026-12-04), and it is shown only at the levels
   where it is applied (2 and 3). At levels 4 and 5 the list no longer mentions the whitelist.
+- **No Web Bundle column** (owner 2026-12-04): Web Bundles are always blocked by a protection, so the column only cost
+  room; the host column is wider now. Their requests are counted under Other ("Pings, CSP reports, Web Bundles and other
+  requests"). A rule for Web Bundles is refused with a clear message (`bundle` / `webbundle` in My rules or an imported
+  file) — never turned into an Other rule, which would cover far more. A saved rule for the old column is dropped.
+- **New `1P | 3P` switch**, left of `3P-code | 3P-all` (owner 2026-12-04). 3P is the default every time the popup opens
+  (the matrix as before). 1P lists only the site's own hosts — its domain and its subdomains. The levels never block
+  them; only your rules for this site do. A first-party rule always counts for this site and one level: never
+  Everywhere, never every level (`*` is refused in My rules, with the reason), never a column header (no rule for "every
+  host of this site"). It acts on every column, whatever the content mode, so the 3P-code / 3P-all switch is hidden in 1P.
 
 ## 1.0.12 (prototype, zipped 2026-12-04)
 - **Web Bundles second** (owner 2026-12-04): "Block Web Bundles (bundled resources that hide code)" is the second

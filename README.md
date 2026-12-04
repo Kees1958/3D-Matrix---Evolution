@@ -31,7 +31,7 @@ Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → th
   allows third parties at Smart only. Startup level (default 1 Off) and the per-site lock as in 3PM.
 - **Protections (Mild, and still on at Smart, High and Strict)** — first what a page loads, then the data it sends
   out, each from generic to specific (the same order, names and descriptions as 3P Matrix's level 2 and SSS's
-  "On every site"): local network · Web Bundles (every site, also the site itself) · 3P plain HTTP · 3P raw IPs or odd ports · 3P scripts and
+  "On every site"): local network · Web Bundles (every site, also the site itself; no column of their own) · 3P plain HTTP · 3P raw IPs or odd ports · 3P scripts and
   frames from abused TLDs · 3P WebSocket and WebTransport from abused TLDs · the same two from suspicious domains ·
   data sent to abused TLDs · data sent to suspicious domains · data to messaging bots. Suspicious domains = SSS's list
   (data/scam-host-list.js). "Data sent" = third-party POST, PUT and PATCH requests; a form the top page itself
@@ -41,7 +41,12 @@ Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → th
   whitelist). SSS's extra protections for domains on the abused-TLD list are not included (owner: later, maybe).
   Your own matrix rules still win over a protection. The level note's hover text lists them.
 - **Matrix = the popup** (toolbar icon). Columns: Image/Media · StyleSheet/Font · Script · Frame · XHR/Fetch ·
-  WebSocket/Transport · Web/Bundle · Other — every column clickable.
+  WebSocket/Transport · Other — every column clickable. No Web Bundle column (next version): Web Bundles are always
+  blocked by a protection; their requests are counted under Other, and a rule for them is refused.
+- **`1P | 3P` switch** (next version, left of `3P-code | 3P-all`): 3P (the default, every time the popup opens) lists the
+  third parties; 1P lists the site's own hosts (its domain and subdomains). The levels never block first parties; a
+  first-party rule counts for this site and one level only (never Everywhere, never every level, never a column
+  header) and acts on every column — the content-mode switch is hidden in 1P.
 - **Clicks:** top half of a cell allows, bottom half blocks, the same half again clears. Domain name = whole row,
   column header = that type from every third party. Subdomains fold out with ▼ (folded by default).
 - A site rule beats an Everywhere rule.
@@ -62,7 +67,7 @@ Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → th
 - **Level colours:** 1 Off green, 2 Mild light blue (as 3P Matrix), 3 Smart yellow, 4 High orange, 5 Strict red.
 - **Icon:** a 3 × 3 matrix of straight cells in the level colour (no longer a wall).
 - **Popup 800 px wide** (Chrome's maximum); headers on two rows: Image/Media, StyleSheet/Font, XHR/Fetch,
-  WebSocket/Transport, Web/Bundle.
+  WebSocket/Transport (Web/Bundle until 1.0.12).
 
 ## How it works
 | Module | Role |

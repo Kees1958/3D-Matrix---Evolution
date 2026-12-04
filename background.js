@@ -107,7 +107,7 @@ function scopeOf(msg) {
 async function modelFor(msg, current) {
   const { state, edits } = current || { state: await loadState(), edits: await loadEdits() };
   const recorded = await Recorder.getTab(msg.tabId);
-  return popupModel({ state, edits, tabUrl: msg.url, recorded });
+  return popupModel({ state, edits, tabUrl: msg.url, recorded, view: msg.view });   // view validated there
 }
 
 async function rulesFor(current, errors) {

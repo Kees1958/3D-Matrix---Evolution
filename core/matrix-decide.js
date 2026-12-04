@@ -15,12 +15,15 @@
 //   1. matrix rules — site scope before global; inside a scope the deepest host first (host, its parents …
 //      registered domain, then ANY_DEST = the column header); at each host the cell before the row
 //   1b. a level-2 protection decided by host + type (core/protection-rules.js cellProtection) — blocked, in any column
-//       and whatever the content mode; Web Bundles also first party (as the DNR rule). Above every level allow.
+//       and whatever the content mode. Above every level allow. (Web Bundles: no column since next version — their
+//       protection is its own DNR rule on the request type, counted under Other.)
 //   2. the level, for the columns of the content mode (3P-code: Script and Frame; 3P-all: every column):
 //      Strict blocks · High: cdn host / whitelist allowed, else blocked · Smart: safer-region TLD / whitelist
 //      allowed, else blocked · Off: allowed. Built-in "script only" hosts: every column but Frame; "frame only":
 //      every column but Script.
 //   3. a column the mode leaves out, and the page's own (first-party) hosts: allowed (DEFAULT)
+//   First-party hosts (owner 2026-12-04): only this site's rules for them count (step 1, every column whatever the
+//   content mode), then a protection that covers first parties; the levels never block them.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { RULE_LEVELS, SCOPE_GLOBAL, ANY_DEST, ANY_COLUMN, MATRIX_ACTION, SOURCE, COLUMN,
@@ -50,9 +53,10 @@ export function indexRules(rules, level) {
 }
 
 function matrixDecision(index, pageSite, host, column, contentMode) {
-  if (!columnInForce(contentMode, column)) return null;                     // the mode leaves this column to the level
-  const scopes = pageSite ? [pageSite, SCOPE_GLOBAL] : [SCOPE_GLOBAL];
   const hostSite = registeredDomain(host);
+  // the mode leaves this column to the level — for third parties only: first-party rules act on every column
+  if (hostSite !== pageSite && !columnInForce(contentMode, column)) return null;
+  const scopes = pageSite ? [pageSite, SCOPE_GLOBAL] : [SCOPE_GLOBAL];
   for (const scope of scopes) {
     for (const dest of [...hostChain(host), ANY_DEST]) {
       if (scope === SCOPE_GLOBAL && dest !== ANY_DEST && registeredDomain(dest) === pageSite) continue;   // own site: never

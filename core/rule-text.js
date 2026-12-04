@@ -12,9 +12,9 @@
 //   PARSE_ERROR — the reasons, shown to the user as they are
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { RULE_COMMENT, RULE_FIELDS, RULE_TYPE_ALIASES, COLUMN_KEYS, ANY_COLUMN, ANY_DEST, ANY_LEVEL, SCOPE_GLOBAL,
+import { RULE_COMMENT, RULE_FIELDS, RULE_TYPE_ALIASES, RETIRED_RULE_TYPES, COLUMN_KEYS, ANY_COLUMN, ANY_DEST, ANY_LEVEL, SCOPE_GLOBAL,
          MATRIX_ACTION, MATRIX_RULES_MAX, RULE_LEVELS } from "../data/constants.js";
-import { normalizeRule, ruleKey } from "./matrix-model.js";
+import { normalizeRule, ruleKey, isFirstPartyRule } from "./matrix-model.js";
 import { registeredDomain, isValidHost } from "../util/domain.js";
 
 const LINE_SPLIT_RE = /\r?\n/;
@@ -27,6 +27,8 @@ export const PARSE_ERROR = Object.freeze({
   SCOPE: `the site must be ${SCOPE_GLOBAL} or a site name`,
   DEST: `the third party must be ${ANY_DEST} or a host name`,
   TYPE: "unknown type",
+  FIRST_PARTY_LEVEL: `a rule for the site's own hosts needs one level (${RULE_LEVELS[0]}–${RULE_LEVELS[RULE_LEVELS.length - 1]}), not ${ANY_LEVEL}`,
+  RETIRED_TYPE: "Web Bundles are always blocked by a protection — a rule for them is not possible",
   ACTION: `the action must be ${[...ACTIONS].join(" or ")}`,
   ANY_ANY: "a rule for every type of every third party is not allowed",
   TOO_MANY: `more than ${MATRIX_RULES_MAX} rules`
@@ -53,11 +55,13 @@ export function cleanRule(f) {
   const site = word(f.site), dest = word(f.dest), action = word(f.action);
   if (site !== SCOPE_GLOBAL && !isValidHost(site)) return { reason: PARSE_ERROR.SCOPE };
   if (dest !== ANY_DEST && !isValidHost(dest)) return { reason: PARSE_ERROR.DEST };
+  if (RETIRED_RULE_TYPES.includes(word(f.type))) return { reason: PARSE_ERROR.RETIRED_TYPE };
   const column = typeOf(f.type);
   if (!column) return { reason: PARSE_ERROR.TYPE };
   if (!ACTIONS.has(action)) return { reason: PARSE_ERROR.ACTION };
   if (dest === ANY_DEST && column === ANY_COLUMN) return { reason: PARSE_ERROR.ANY_ANY };
   const scope = site === SCOPE_GLOBAL ? SCOPE_GLOBAL : registeredDomain(site);
+  if (level === ANY_LEVEL && isFirstPartyRule({ scope, dest })) return { reason: PARSE_ERROR.FIRST_PARTY_LEVEL };
   return { rule: normalizeRule({ level, scope, dest, column, action }) };
 }
 

@@ -25,7 +25,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { PRIORITY, PROTECTION_RULE_ID_BASE, PROTECTION_GROUP_STRIDE, PROTECTION_LEVELS, WHITELIST_LEVELS,
-         COLUMN, COLUMN_OF_TYPE } from "../data/constants.js";
+         COLUMN_OF_TYPE } from "../data/constants.js";
 import { PROTECTION_KEY as KEY, PROTECTION_BY_KEY, WHITELIST_EXEMPT, PROTECTION_RULE_ID as ID } from "../data/protections.js";
 import { RT_ALL_SUB, RT_CODE, RT_LIVE, RT_WEB_BUNDLE, HTTP_URL_FILTER, IP_LITERAL_REGEX,
          NON_STANDARD_PORT_REGEX, LOCAL_NETWORK_NAME_DOMAINS, LOCAL_NETWORK_INITIATOR_EXEMPT, MESSAGING_BOT_CHANNELS,
@@ -139,7 +139,6 @@ const asUrl = (host) => `https://${host}/`;   // a cell has no address of its ow
 export function cellProtection(ctx, host, column) {
   if (!protectionsOn(ctx.level) || !host) return null;
   const hit = (key) => (whitelisted(ctx.level, key, host) ? null : key);
-  if (column === COLUMN.BUNDLE) { const k = hit(KEY.WEB_BUNDLES); if (k) return k; }   // any Web Bundle, first party too
   if (!isThirdParty(host, ctx.pageSite)) return null;
   const url = asUrl(host);
   const localPage = isInDomainList(ctx.pageSite, LOCAL_NETWORK_INITIATOR_EXEMPT);

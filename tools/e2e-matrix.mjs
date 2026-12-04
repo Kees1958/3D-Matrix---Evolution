@@ -18,7 +18,8 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVEL, LEVEL_INFO, RULES_PAGE, DEFAULT_STARTUP_LEVEL, SOURCE, COLUMN, SCOPE_GLOBAL, ANY_COLUMN, ANY_LEVEL, MATRIX_ACTION, THEME, RULE_STATUS, CONTENT_MODE } from "../data/constants.js";
+import { LEVEL, LEVEL_INFO, RULES_PAGE, DEFAULT_STARTUP_LEVEL, SOURCE, COLUMN, SCOPE_GLOBAL, ANY_COLUMN, ANY_LEVEL, MATRIX_ACTION, THEME, RULE_STATUS, CONTENT_MODE,
+         MATRIX_VIEW, COLUMN_KEYS } from "../data/constants.js";
 import { BUILTIN_BOTH } from "../data/builtin-domains.js";
 import { WHITELIST_LEVELS, PROTECTION_LEVELS } from "../data/constants.js";
 import { MSG } from "../data/message-types.js";
@@ -54,6 +55,8 @@ const BULLET = "• ";                                        // a bullet line o
 const WHITELIST_WORD = "whitelist";                         // the whitelist bullet names it
 const [WHITELIST_HOST] = BUILTIN_BOTH;                   // a built-in whitelist host (green at level 2 only)
 const VENDOR = "vendor.test";
+const OWN_HOST = `static.${SITE}`;                          // a first-party subdomain the page loads from (1P view)
+const OWN_IMG_KEY = `${OWN_HOST}/own.gif`;
 const PAGE_URL = `https://${PAGE_HOST}/`;
 const HTTP_PAGE_URL = `http://${PAGE_HOST}/`;            // served by plainServer: one plain-HTTP third-party request
 const PLAIN_KEY = `${TRACKER}${PLAIN_PATH}`;
@@ -103,6 +106,7 @@ const PAGE_HTML = `<!doctype html><title>test</title>
 <script src="https://${CDN_HOST}/lib.js"></script>
 <script src="https://${WHITELIST_HOST}/wl.js"></script>
 <img src="https://${TRACKER_PIX}/p.gif">
+<img src="https://${OWN_HOST}/own.gif">
 <iframe src="https://${FRAME_HOST}/frame.html"></iframe>
 <script>fetch("https://${TRACKER}/api").catch(() => {}); fetch("https://${TRACKER}${OTHER_EXT_BLOCK_PATH}").catch(() => {});</script>
 <script>${Object.values(PROBE).map((p) => `fetch(${JSON.stringify(p.url)}, { mode: "no-cors"${p.method ? `, method: ${JSON.stringify(p.method)}, body: "user=a&pass=b"` : ""} }).catch(() => {});`).join(" ")}</script>
@@ -270,6 +274,17 @@ async function main() {
       const tickTitles = await view.locator("#tickRow .tick").evaluateAll((ts) => ts.map((t) => t.title));
       ok("slider: every level has a hover text naming it and what it does", tickTitles.length === LEVEL_INFO.length &&
          LEVEL_INFO.every((info, i) => tickTitles[i].includes(info.name) && tickTitles[i].split("\n").length > 1), tickTitles);
+      // 1P | 3P switch left of 3P-code | 3P-all; 3P by default; 1P hides the mode switch and the header halves
+      const viewBtn = (v) => view.locator(`#viewSwitch .seg-btn[data-view="${v}"]`);
+      ok("1P/3P switch: 3P pressed when the popup opens", await viewBtn(MATRIX_VIEW.THIRD).getAttribute("aria-pressed") === "true");
+      ok("1P/3P switch: left of the 3P-code/3P-all switch",
+         await view.evaluate(() => document.getElementById("viewSwitch").nextElementSibling === document.getElementById("modeSwitch")));
+      await viewBtn(MATRIX_VIEW.FIRST).click(); await view.waitForTimeout(SETTLE_MS);
+      ok("1P: header names this site, mode switch hidden, no header halves",
+         (await view.locator("#mxHead th.host-col").textContent()) === "This site" && await view.locator("#modeSwitch").isHidden() &&
+         await view.locator("#mxHead .half").count() === 0);
+      await viewBtn(MATRIX_VIEW.THIRD).click(); await view.waitForTimeout(SETTLE_MS);
+      ok("3P again: the mode switch is back", await view.locator("#modeSwitch").isVisible());
       ok("slider: Mild's hover lists the protections", (tickTitles[LEVEL.MILD - LEVEL_INFO[0].level] || "").includes(PROTECTIONS[0].label));
       // Owner 2026-12-04: the whitelist is the LAST protection bullet, and only at the levels where it is applied
       const tickOf = (lvl) => (tickTitles[lvl - LEVEL_INFO[0].level] || "").split("\n");
@@ -327,6 +342,33 @@ async function main() {
     b = await loadAndCollect();
     ok("after revert: image back", !b.has(`${TRACKER_PIX}/p.gif`), [...b]);
     ok("saved site allow still holds", !b.has(`${TRACKER}/t.js`), [...b]);
+
+    // 1P | 3P view (owner 2026-12-04): the site's own hosts; the levels never block them; a 1P rule counts for this
+    // site at the page's level only, and acts on every column whatever the content mode (Smart is 3P-code here)
+    ok("3P view (default): no first-party row", !(await sendT(MSG.GET_POPUP)).data.matrix.rows.some((r) => r.host === SITE));
+    res = await sendT(MSG.GET_POPUP, { view: MATRIX_VIEW.FIRST });
+    {
+      const m1 = res.ok ? res.data.matrix : null;
+      const own = m1 && m1.rows.length === 1 ? m1.rows[0] : null;
+      ok("1P view: only this site, its subdomains under it", !!own && own.host === SITE && own.children.some((c) => c.host === OWN_HOST),
+         m1 && m1.rows.map((r) => r.host));
+      ok("1P view: no column-header rules, every column in force", !!m1 && m1.columnRules === null && COLUMN_KEYS.every((c) => m1.inForce[c]), m1 && m1.inForce);
+      ok("1P view: the level does not block the site's own image", !!own && own.cells[COLUMN.IMAGE].action === ALLOW && own.cells[COLUMN.IMAGE].level === null,
+         own && own.cells[COLUMN.IMAGE]);
+    }
+    b = await loadAndCollect();
+    ok("1P: the site's own image loads without a rule", !b.has(OWN_IMG_KEY), [...b]);
+    res = await sendT(MSG.MATRIX_CLICK, { scope: SITE, dest: OWN_HOST, column: COLUMN.IMAGE, action: BLOCK, view: MATRIX_VIEW.FIRST });
+    {
+      const ch = res.ok ? res.data.matrix.rows[0].children.find((c) => c.host === OWN_HOST) : null;
+      ok("1P click: a rule for this site at the page's level (never every level)", !!ch && ch.cells[COLUMN.IMAGE].action === BLOCK &&
+         ch.cells[COLUMN.IMAGE].ruleLevel === LEVEL.SMART, ch && ch.cells[COLUMN.IMAGE]);
+    }
+    b = await loadAndCollect();
+    ok("1P rule: the site's own image blocked, though 3P-code leaves images to the level", b.has(OWN_IMG_KEY), [...b]);
+    await sendT(MSG.MATRIX_REVERT, { scope: SITE });
+    b = await loadAndCollect();
+    ok("1P rule reverted: the image loads again", !b.has(OWN_IMG_KEY), [...b]);
 
     // 3D: the site allow was clicked at level 2, so it counts at level 2 only
     res = await sendT(MSG.SET_LEVEL, { level: LEVEL.HIGH });
@@ -438,8 +480,21 @@ async function main() {
         await view.screenshot({ path: `${SHOT}-${theme}.png` });
         await view.close();
       }
+      {                                                               // the 1P view (owner 2026-12-04), light theme
+        await sendT(MSG.SET_THEME, { theme: THEME.LIGHT });
+        const view = await ctx.newPage();
+        await view.setViewportSize({ width: POPUP_W, height: SHOT_H });
+        await view.goto(`chrome-extension://${extId}/ui/popup.html?tabId=${tabIdOfPage}`);
+        await view.waitForTimeout(SETTLE_MS);
+        await view.locator(`#viewSwitch .seg-btn[data-view="${MATRIX_VIEW.FIRST}"]`).click();
+        await view.waitForTimeout(SETTLE_MS);
+        await view.locator("tr", { hasText: SITE }).locator(".fold").first().click();       // unfold the site's subdomains
+        await view.waitForTimeout(SETTLE_MS);
+        await view.screenshot({ path: `${SHOT}-1p.png` });
+        await view.close();
+      }
       await sendT(MSG.SET_THEME, { theme: THEME.AUTO });
-      console.log(`screenshots: ${SHOT}-light.png, ${SHOT}-dark.png`);
+      console.log(`screenshots: ${SHOT}-light.png, ${SHOT}-dark.png, ${SHOT}-1p.png`);
     }
   } finally {
     await ctx.close();
