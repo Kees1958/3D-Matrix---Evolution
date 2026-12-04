@@ -1,5 +1,8 @@
 # Changelog — 3D Matrix Evolution
 
+## Next version
+- **Suspicious-domains list now blocks every listed host** (lists release 2026.12.04-2, Shared_Extension_Utilities 6e9fe4a). The list was made from the rating table, which leaves out hosts that are already rated elsewhere — so 22 hosts were rated but never blocked: the 15 free dynamic-DNS services (duckdns.org, ddns.net, hopto.org, zapto.org, …), file-sharing hosts (transfer.sh, sendspace.com, bayfiles.com, paste.ee, glitch.me) and two test hosts. They are blocked now (3P scripts, frames, WebSocket/WebTransport, data sent). Owner decision: 9 big website hosts that many normal sites use (github.io, raw.githubusercontent.com, pages.dev, vercel.app, netlify.app, web.app, onrender.com, surge.sh, sourceforge.net) stay rated only, never blocked. 3341 → 3363 domains.
+
 ## 1.0.15 (prototype, zipped 2026-12-04)
 - **Store description shortened to 127 characters** (the Chrome Web Store refused 135; its limit is 132): "See every
   company a website secretly loads and block it with one click. Five levels, your own rules, phishing shields built in."
