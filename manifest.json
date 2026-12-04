@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "3D Matrix Evolution",
   "short_name": "3D Matrix",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Third-party firewall in three dimensions: per level, per site and per request type — a uMatrix-style matrix with rules for every level.",
   "minimum_chrome_version": "155",
   "permissions": [

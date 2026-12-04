@@ -11,7 +11,7 @@ Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → th
   (last tie-breaker: site > Everywhere, subdomain > domain, cell > row/column still come first).
 - **Popup clicks** always write a rule for **this site at the page's level** (shown as `clicks: news.example ·
   level 2`). Rules for every site (`*`) or every level (`*`) are made on My rules.
-- **Content mode per level — `CODE | ALL`** (was `3P-code | 3P-all`; generic since next version: first- and third-party rules alike) (popup switch, changes the page's level): 3P-code = the level
+- **Content mode per level — `CODE | ALL`** (was `3P-code | 3P-all`; generic since 1.0.13: first- and third-party rules alike) (popup switch, changes the page's level): 3P-code = the level
   and your rules act on Script and Frame only (other columns grey, not clickable, allowed); 3P-all = on every
   column. Defaults: Off 3P-all · Smart 3P-code · High 3P-code · Strict 3P-all. My rules shows a rule with no effect
   in its level's mode in grey.
@@ -41,9 +41,9 @@ Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → th
   whitelist). SSS's extra protections for domains on the abused-TLD list are not included (owner: later, maybe).
   Your own matrix rules still win over a protection. The level note's hover text lists them.
 - **Matrix = the popup** (toolbar icon). Columns: Image/Media · StyleSheet/Font · Script · Frame · XHR/Fetch ·
-  WebSocket/Transport · Other — every column clickable. No Web Bundle column (next version): Web Bundles are always
+  WebSocket/Transport · Other — every column clickable. No Web Bundle column (1.0.13): Web Bundles are always
   blocked by a protection; their requests are counted under Other, and a rule for them is refused.
-- **`1P | 3P` switch** (next version, left of `CODE | ALL`, starting where the Image column starts): 3P (the default,
+- **`1P | 3P` switch** (1.0.13, left of `CODE | ALL`, starting where the Image column starts): 3P (the default,
   every time the popup opens) lists the third parties; 1P lists the site's own hosts (its domain and subdomains). The
   levels never block first parties; a first-party rule counts for this site and one level only (never Everywhere,
   never every level, never a column header). The site the clicks make rules for is shown, large and bold, at the left.

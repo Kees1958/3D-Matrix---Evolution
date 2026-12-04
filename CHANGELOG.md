@@ -1,6 +1,6 @@
 # Changelog — 3D Matrix Evolution
 
-## Next version (not zipped yet)
+## 1.0.13 (prototype, zipped 2026-12-04)
 - **One info line under the matrix** (owner 2026-12-04) instead of the yellow legend line: "Click to show what the colours
   mean" with the same small "i" as Safe Surfing Sentinel. A click opens, below the line (never over the matrix), what
   the cell looks mean in two aligned columns — a second click closes it; it is closed whenever the popup opens — each with a sample of the matrix's own colour: faded red (blocked by the rules of
