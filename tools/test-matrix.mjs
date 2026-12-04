@@ -11,6 +11,7 @@
 // Usage: node tools/test-matrix.mjs        Exit: 0 = all pass · 1 = a case failed
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { readFileSync } from "node:fs";
 import { LEVEL, LEVEL_MIN, LEVEL_MAX, COLUMNS, COLUMN, SCOPE_GLOBAL, ANY_DEST, ANY_COLUMN, ANY_LEVEL, MATRIX_ACTION,
          CDN_HOST_MARKER, CONTENT_MODE, DEFAULT_CONTENT_MODES } from "../data/constants.js";
 import { modeOfLevel } from "../core/content-mode.js";
@@ -368,6 +369,13 @@ eq("3P-all at level 3: a cdn host's images are allowed", decide(bare(LEVEL.HIGH,
   eq("1P: CODE — an image rule is not given to Chrome", ownRule(stCode), undefined);
   eq("1P: not given to Chrome at another level", buildDynamicRules(stateWith(LEVEL.HIGH, [at(LEVEL.SMART)]), OPTS)
      .some((r) => (r.condition.requestDomains || []).includes(OWN)), false);
+}
+
+// ── Store limits (Chrome Web Store) ──────────────────────────────────────────
+{
+  const STORE_DESCRIPTION_MAX = 132;              // the Web Store refuses a longer manifest "description"
+  const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+  eq(`manifest description fits the Web Store (≤ ${STORE_DESCRIPTION_MAX} characters)`, manifest.description.length <= STORE_DESCRIPTION_MAX, true);
 }
 
 console.log(failed ? `test-matrix: ${failed} FAILED` : "test-matrix: ALL PASS");

@@ -1,6 +1,9 @@
 # Changelog — 3D Matrix Evolution
 
 ## 1.0.15 (prototype, zipped 2026-12-04)
+- **Store description shortened to 127 characters** (the Chrome Web Store refused 135; its limit is 132): "See every
+  company a website secretly loads and block it with one click. Five levels, your own rules, phishing shields built in."
+  tools/test-matrix.mjs now checks the limit. (Fixed in place: 1.0.15 was refused by the store, never published.)
 - **What the colours mean: a hover again** (owner 2026-12-04, too little room for it to open below the matrix). The line
   "What the colours mean (i)" opens the explanation ABOVE itself, over the matrix, on hover or keyboard focus — on top of
   every cell and fold arrow.

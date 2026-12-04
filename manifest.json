@@ -3,7 +3,7 @@
   "name": "3D Matrix Evolution",
   "short_name": "3D Matrix",
   "version": "1.0.15",
-  "description": "Third-party firewall in three dimensions: per level, per site and per request type — a uMatrix-style matrix with rules for every level.",
+  "description": "See every company a website secretly loads and block it with one click. Five levels, your own rules, phishing shields built in.",
   "minimum_chrome_version": "155",
   "permissions": [
     "declarativeNetRequest",
